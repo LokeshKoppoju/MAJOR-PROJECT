@@ -1,0 +1,607 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ParkFlow · Smart Parking</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172c3a;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}header{background:#0d2941;color:white;padding:20px max(24px,calc((100vw - 1160px)/2));display:flex;justify-content:space-between;align-items:center}header strong{font-size:26px;letter-spacing:-1px}header small{font-size:11px;letter-spacing:3px;color:#75dcce;margin-left:12px}main{max-width:1160px;margin:28px auto;padding:0 20px}h1{font-size:32px;letter-spacing:-.8px;margin:0 0 15px}h2{font-size:23px;margin:0 0 14px}h3{font-size:18px;margin:12px 0}.muted{color:#597385;font-size:14px;line-height:1.6}.panel{background:white;border:1px solid #dae5ec;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 5px 18px #1d40520b}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}button{background:#117c76;color:white;border:0;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;margin:4px 5px 4px 0}button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:not-allowed}button.secondary{background:#e7f0f5;color:#12384f}button.danger{background:#a83a45}input,select,textarea{font:inherit;width:100%;border:1px solid #c5d4df;background:#fff;padding:12px;border-radius:9px;margin:7px 0 14px}label{font-size:13px;font-weight:700;color:#344d5e;display:block}textarea{min-height:90px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.hidden{display:none!important}.notice{background:#e5f8f4;border-left:4px solid #117c76;padding:13px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px}.error{background:#ffecef;border-color:#bd344e}.status{font-size:13px;font-weight:bold;margin:6px 0;color:#197563}.status.warning{color:#ac6b16}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f7fa;padding:15px;border-radius:10px;font-size:12px;line-height:1.6;max-height:430px;overflow:auto}.facility-card{border:1px solid #d9e8ee;border-radius:12px;padding:18px;margin:10px 0;background:#fbfdfe}.vehicle-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #e4eff3;padding:10px 0}#auth{max-width:500px;margin:8vh auto}footer{text-align:center;padding:22px;color:#81919d;font-size:13px}@media(max-width:640px){main{padding:0 12px}header{padding:16px}header strong{font-size:21px}.panel{padding:16px}h1{font-size:25px}}
+
+/* Conversation is distinct from internal agent traces. All untrusted content is text nodes. */
+.chat-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.chat-head h2{margin:0}.chat-transcript{background:#f4f8fb;border:1px solid #d6e4ec;border-radius:14px;
+  min-height:260px;max-height:460px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-message{max-width:85%;border-radius:16px;padding:12px 15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.chat-message.assistant{background:white;border:1px solid #d9e7eb;align-self:flex-start}
+.chat-message.user{background:#126b70;color:white;align-self:flex-end}
+.chat-time{display:block;font-size:11px;opacity:.65;margin-top:6px}
+.chat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin:12px 0}
+.chat-option{border:1px solid #d1e4e8;background:#fff;border-radius:12px;padding:12px;text-align:left;cursor:pointer}
+.chat-option strong,.chat-option small{display:block}.chat-option small{margin-top:6px;color:#597385}
+.chat-compose{min-height:62px}.chat-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chat-qr{display:block;max-width:190px;border:1px solid #d1e4e8;border-radius:12px;padding:8px;background:white}.chat-error{background:#ffecef;color:#9d2541;border-radius:9px;padding:12px}
+.speak-option{display:flex;align-items:center;gap:8px;margin-top:10px}.speak-option input{width:auto;margin:0}
+@media(max-width:640px){.chat-message{max-width:95%}.chat-transcript{min-height:230px;max-height:52vh}}
+</style><link rel="stylesheet" href="/static/customer-experience.css"><link rel="stylesheet" href="/static/product-theme.css"></head><body><header><strong>◉ ParkFlow <small>SMART PARKING</small></strong><span id="who">Local smart parking platform</span></header>
+<main>
+<section id="auth" class="panel"><h1>Find your space.</h1><p class="muted">Find parking, reserve your space and arrive with your QR pass.</p><label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Minimum 10 characters"><button onclick="auth('login')">Sign in</button><button class="secondary" onclick="auth('register')">Create account</button><div id="authMsg"></div><div id="accountRecoveryPublic"></div></section>
+<section id="workspace" class="hidden"><nav><button onclick="tab('home')">Home</button><button onclick="tab('vehicles')">Vehicles</button><button onclick="tab('profile')">My profile</button><button onclick="tab('notifications')">Notifications</button><button onclick="tab('search')">Find parking</button><button onclick="tab('bookings')">My bookings</button><button onclick="tab('ai')">AI assistant</button><button onclick="tab('support'); window.parkflowLoadSupport()">Support &amp; feedback</button><button id="operatorNav" class="hidden" onclick="tab('operator')">Operations</button><button class="secondary" onclick="logout()">Log out</button></nav><div id="status"></div>
+<section class="panel view" id="home"><div class="home-hero"><p class="eyebrow">A little less searching. A little more living.</p><h1>Your next stop,<br>sorted.</h1><p>Find a space that fits your vehicle and your day.</p><button onclick="tab('search')">Find parking</button><button class="secondary" onclick="tab('ai')">Ask ParkFlow</button></div><div id="homeSummary" class="grid" aria-live="polite"></div><h2>Your next journey</h2><div id="homeBooking"></div></section>
+<section class="panel view hidden" id="profile"><h2>Account & privacy</h2><p class="muted">Manage your details and account security. Changing your password signs you out on all devices.</p><div id="profileDetails"></div><div id="customerAccountSettings"></div><details><summary>Change email or password</summary><label>New email</label><input id="profileEmail" type="email"><label>Current password for email change</label><input id="profileCurrent" type="password"><button onclick="saveProfile()">Update email</button><h3>Change password</h3><label>Current password</label><input id="passwordOld" type="password"><label>New password (at least 12 characters)</label><input id="passwordNew" type="password"><button onclick="changePassword()">Change password and sign out all sessions</button></details></section>
+<section class="panel view hidden" id="notifications"><h2>In-app notifications</h2><button onclick="loadNotifications()">Refresh notifications</button><p id="notificationsStatus" role="status" aria-live="polite"></p><div id="notificationList"></div></section>
+<section class="panel view hidden" id="vehicles"><h2>My vehicles</h2><div id="vehicleList"></div><h3>Register a vehicle</h3><div class="grid"><div><label>Registration plate</label><input id="plate" placeholder="TS09AB1234"></div><div><label>Vehicle type</label><select id="vehicleType"><option>CAR</option><option>SUV</option><option>MOTORCYCLE</option><option value="MOTORCYCLE">Scooter (two-wheeler)</option><option>VAN</option><option>TRUCK</option></select></div></div><button onclick="addVehicle()">Add vehicle</button></section>
+<section class="panel view hidden" id="search"><h2>Discover available parking</h2><div class="grid"><div><label>Arrival</label><input type="datetime-local" id="start"></div><div><label>Departure</label><input type="datetime-local" id="end"></div><div><label>Your vehicle</label><select id="vehicleChoice"></select></div><div><label>Required feature</label><select id="feature"><option value="">Any</option><option value="COVERED">Covered</option><option value="ACCESSIBLE">Accessible</option><option value="EV_CHARGING">EV charging</option></select></div><div><label for="maxBudget">Maximum estimated cost (₹, optional)</label><input type="number" id="maxBudget" min="0" max="1000000" step="0.01"></div><div class="destination-field"><label for="locationSearch">Destination or facility</label><input id="locationSearch" placeholder="Area, landmark, address or facility"><button class="secondary" onclick="findLocations()">Search locations</button><button class="secondary" onclick="locateSearch()">Get my location</button><button class="secondary" onclick="findAddress()">Search wider area</button><p class="muted">Wider address lookup sends your search to the configured map provider. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></p><p id="locationLabel" role="status">Choose a destination to search nearby.</p><button class="secondary" onclick="if($('latitude').value)resolveCurrentAddress(Number($('latitude').value),Number($('longitude').value))">Look up this location’s address</button><div id="locationChoices"></div><input type="hidden" id="latitude"><input type="hidden" id="longitude"></div></div><button onclick="discover()">Find available spaces</button><div id="discovery"></div><div id="slotPanel" class="hidden"><h3>Choose your space</h3><p class="muted">Availability is checked for your selected dates and vehicle before a hold is created.</p><div class="spatial-controls"><label for="layoutFloor">Floor</label><select id="layoutFloor"></select><label for="layoutZone">Zone</label><select id="layoutZone"></select><label for="layoutAngle">View angle</label><input id="layoutAngle" type="range" min="0" max="55" value="28"><button type="button" class="secondary" id="layoutRefresh">Refresh layout</button></div><div id="insights" class="pf-strip" aria-live="polite"></div><p class="muted" id="layoutStatus" role="status">Schematic floor view · actual PMS slots and interval status.</p><div id="parking3D" style="width:100%;height:420px;border-radius:18px;overflow:hidden" hidden></div><p class="muted">Drag to rotate · Scroll to zoom · Right-drag to pan. Geometry is schematic and uses registered spaces.</p><div class="spatial-viewport"><div id="layoutScene" class="spatial-scene"></div></div><div class="spatial-legend">Free · Held · Booked · Occupied · Unavailable (including incompatible slots)</div><p id="layoutInfo" aria-live="polite"></p><h4>Available slots — accessible list</h4><div id="available"></div></div><div class="panel hidden" id="review"><h3>Explicit confirmation required</h3><pre id="reviewText"></pre><button onclick="confirmBooking()">Confirm this booking hold</button><button class="secondary" onclick="$('review').classList.add('hidden')">Discard</button></div></section>
+<section class="panel view hidden" id="bookings"><h2>Your bookings and sessions</h2><button onclick="loadBookings()">Refresh bookings</button><div id="bookingList"></div><div id="credential" class="notice hidden"></div><div id="qrImage" aria-label="Access credential QR code"></div><p class="muted">Save your QR pass after payment. Show it to the parking attendant on arrival and departure.</p></section>
+<section class="panel view hidden" id="gate"><h2>Your parking pass</h2><p class="muted">Present your QR pass at the facility. The attendant checks your booking and vehicle before opening the barrier.</p><input id="qr" type="hidden"><p>Open My bookings to display your QR pass for the parking attendant.</p><button onclick="tab('bookings')">Open my bookings</button><details><summary>Test entry and exit with your current QR pass</summary><label>Observed vehicle plate</label><input id="scanPlate" placeholder="TS09AB1234"><label>Parking facility</label><select id="gateFacility" onchange="syncGate()"><option value="PARK-001">Central Metro · PARK-001</option><option value="PARK-002">Lakeview · PARK-002</option></select><label>Gate</label><input id="gateId" readonly value="demo-entry"><button onclick="scan('entry')">Authorized entry</button><button class="secondary" onclick="scan('exit')">Authorized exit</button><p id="gateResult" role="status"></p></details></section>
+<section class="panel view hidden" id="ai">
+  <div class="chat-head"><div><h2>ParkFlow Assistant</h2><p id="chatMode" class="muted">Parking help · Verified facility and slot results</p></div>
+    <button class="secondary" type="button" onclick="clearConversation()">New conversation</button></div>
+  <section class="voice-stage" aria-label="Voice conversation"><div id="voiceOrb" data-state="idle" role="img" aria-label="Voice ready"><span></span></div><h3>Talk to Lara</h3><p class="muted">Find parking, check a booking, or review a cancellation.</p><button onclick="startVoice()">Start conversation</button><button class="secondary" onclick="interruptVoice()">Interrupt reply</button><button id="muteVoice" class="secondary" onclick="muteVoice()">Mute microphone</button><button class="secondary" onclick="stopVoice()">End voice</button></section>
+  <div id="chatTranscript" class="chat-transcript" role="log" aria-live="polite" aria-relevant="additions text"></div>
+  <div id="chatCards" class="chat-cards"></div>
+  <div id="chatConfirmation" class="facility-card hidden"><h3>Review your request</h3>
+    <div id="chatPreview" class="muted"></div>
+    <button id="chatConfirmButton" type="button" onclick="confirmAssistant()">Confirm this action</button>
+    <button class="secondary" type="button" onclick="rejectAssistant()">Not now</button></div>
+  <div id="chatLoading" class="muted hidden" role="status">ParkFlow is working on your request…</div>
+  <p id="chatError" class="chat-error hidden" role="alert"></p>
+  <p id="chatWaiting" class="muted" role="status"></p>
+  <label for="question">Message</label>
+  <textarea id="question" class="chat-compose" rows="2" placeholder="Find parking tomorrow evening…" aria-label="Message ParkFlow Assistant"></textarea>
+  <div class="chat-actions"><button id="chatSend" onclick="ask()" type="button">Send message</button>
+    <button class="secondary" id="locationButton" type="button" onclick="shareChatLocation()">Use my location</button>
+    <button class="secondary" id="listenButton" onclick="startVoice()" type="button">🎙 Start voice</button>
+    <button class="secondary" id="stopVoiceButton" onclick="stopVoice()" type="button">Stop voice</button></div>
+  <div class="grid"><div><label for="voiceLanguage">Voice language</label><select id="voiceLanguage">
+    <option value="en-IN">English (India)</option><option value="en-US">English (US)</option>
+    <option value="te-IN">Telugu (browser support required)</option></select></div>
+    <div><label class="speak-option"><input id="speakReplies" type="checkbox"> Speak replies</label></div></div>
+  <p id="voiceStatus" class="muted" aria-live="polite">Voice recognition is optional and browser-dependent; text always works.</p>
+  <div id="voiceTranscript" class="muted" aria-live="polite"></div>
+</section>
+<section class="panel view hidden" id="operator"><h2>Operator control room</h2><p class="muted">Server-enforced operator privileges; PMS sessions remain authoritative. Sensor predictions never grant access.</p><button onclick="operatorData()">Refresh service health and events</button><h3>Authoritative sessions and occupancy reconciliation</h3><div id="occupancySummary"></div><h3>Controlled occupancy observation</h3><div class="grid"><div><label>Facility</label><select id="opParking"><option>PARK-001</option><option>PARK-002</option></select></div><div><label>Slot</label><input id="opSlot" value="A03"></div><div><label>Sensor observation</label><select id="opState"><option>OCCUPIED</option><option>FREE</option><option>UNKNOWN</option></select></div></div><button class="secondary" onclick="recordObservation()">Submit observed sensor event</button><h3>Barrier fault recovery</h3><p class="muted">An authorized recovery must verify the actual controller state and confirm a safe close; it does not retroactively authorize a parking session.</p><select id="opGate"><option>demo-entry</option><option>demo-exit</option><option>demo2-entry</option><option>demo2-exit</option></select><button class="danger" onclick="recoverGate()">Review and recover faulted gate</button><h3>Signed PAC command reconciliation</h3><p class="muted">Copy a command ID from the PAC outbox below. This reads the original PAC execution journal and controller state without issuing a new OPEN. A reconciled gate never automatically confirms a PMS booking.</p><input id="opCommand" placeholder="PAC outbox command ID"><button class="secondary" onclick="reconcileCommand()">Inspect uncertain command</button><pre id="opReconcileResult"></pre><h3>Audited staff identification fallback</h3><p class="muted">For a verified customer with an existing PMS booking; the PMS and PAC must both authorize and execute the command.</p><div class="grid"><div><label>Reservation ID</label><input id="opReservation"></div><div><label>Plate</label><input id="opPlate"></div><div><label>Direction</label><select id="opDirection"><option>ENTRY</option><option>EXIT</option></select></div><div><label>Verification method</label><select id="opVerification"><option>BOOKING_DETAILS</option><option>GOVERNMENT_ID</option><option>PHONE_OTP</option><option>STAFF_SUPERVISOR</option></select></div><div><label>Verification reference</label><input id="opReference" placeholder="Staff-controlled reference"></div><div><label>Access justification</label><input id="opReason" placeholder="Explain why manual fallback is required"></div></div><button onclick="staffFallback()">Review and submit verified fallback</button><h3>Service audit and failures</h3><pre id="operatorResult"></pre></section>
+<section class="panel view hidden" id="support"></section>
+</section></main><footer id="publicFooter">ParkFlow · Payment mode is shown at checkout · Gate operation depends on the facility's configured controller</footer>
+<script>
+const $=x=>document.getElementById(x);let user=null,bookingReceipt=null,aiReceipt=null,selectedParking='PARK-001';
+function showSkeletons(host,count=3){if(!host)return;host.replaceChildren(...Array.from({length:count},()=>{const item=document.createElement('div');item.className='pf-skeleton pf-skeleton-card';item.setAttribute('aria-hidden','true');return item}))}
+function display(id,obj,err=false){let el=$(id);el.textContent=typeof obj==='string'?obj:(obj?.message||'Your request was completed.');el.className='notice'+(err?' error':'')}
+async function api(url,method='GET',body,retry=true,options={}){let headers={'Content-Type':'application/json'};let csrf=sessionStorage.getItem('parkflow_csrf');if(!csrf&&method!=='GET'&&!['/api/login','/api/register'].includes(url)){let t=await fetch('/api/csrf',{credentials:'same-origin',cache:'no-store'});if(!t.ok)throw Error('Session expired; please sign in again');csrf=(await t.json()).csrf_token;sessionStorage.setItem('parkflow_csrf',csrf)}if(csrf)headers['X-CSRF-Token']=csrf;let res=await fetch(url,{method,credentials:'same-origin',headers,body:body===undefined?undefined:JSON.stringify(body),signal:options.signal});let t=await res.text();let d;try{d=JSON.parse(t)}catch{d={detail:t}}if(res.status===403&&d.detail==='CSRF token required'&&retry&&method!=='GET'){sessionStorage.removeItem('parkflow_csrf');return api(url,method,body,false,options)}if(!res.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail||d.error||d));return d}
+async function safe(fn){try{return await fn()}catch(e){display('status',e.message,true);throw e}}
+async function auth(action){try{let r=await api('/api/'+action,'POST',{email:$('email').value,password:$('password').value});if(action==='register'){display('authMsg','Account created; sign in to proceed.');return}sessionStorage.setItem('parkflow_csrf',r.csrf_token);await boot()}catch(e){display('authMsg',e.message,true)}}
+async function boot(){try{user=await api('/api/me');if(!sessionStorage.getItem('parkflow_csrf')){let token=await api('/api/csrf');sessionStorage.setItem('parkflow_csrf',token.csrf_token)}$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');$('who').textContent=user.email;if(user.role==='operator')$('operatorNav').classList.remove('hidden');tab('home')}catch(e){sessionStorage.removeItem('parkflow_csrf')}}
+async function logout(){try{await api('/api/logout','POST');sessionStorage.removeItem('parkflow_csrf');location.reload()}catch(e){display('status','Logout failed: '+e.message,true)}}
+function tab(id){if(id!=='ai'&&typeof stopVoice==='function')stopVoice();document.querySelectorAll('.view').forEach(e=>e.classList.add('hidden'));$(id).classList.remove('hidden');$('status').textContent='';if(id==='home')loadHome();if(id==='gate'||id==='operator')loadGateFacilities().catch(e=>display('status',e.message,true));if(id==='notifications')loadNotifications();if(id==='profile'){loadProfile();window.parkflowLoadAccountSettings?.()}if(id==='vehicles'||id==='search')loadVehicles().catch(e=>display('status',e.message,true));if(id==='bookings')loadBookings();if(id==='operator')operatorData();if(id==='ai')loadConversation()}
+function readable(value){return String(value||'').toLowerCase().replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())}
+function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
+function bookingSummary(b){
+  const card=node('article',undefined,'facility-card booking-card');
+  card.append(node('span',readable(b.session?.status||b.status),'badge'),node('h3',b.facility_name||b.parking_id),node('p',b.facility_address||''),node('p','Booking '+b.reservation_code));
+  const facts=node('dl',undefined,'booking-facts');
+  for(const [label,value] of [['Space',b.slot_code],['Vehicle',b.vehicle_plate],['Arrival',new Date(b.start_at).toLocaleString()],['Departure',new Date(b.end_at).toLocaleString()],['Paid',b.amount_paid==null?'Awaiting payment':'₹'+Number(b.amount_paid).toFixed(2)],['Payment',b.payment_status==='SUCCEEDED'?'Payment completed':readable(b.payment_status)]]){facts.append(node('dt',label),node('dd',value||'—'))}
+  card.append(facts);return card;
+}
+async function loadHome(){
+  $('homeSummary').textContent='Loading your parking overview…';
+  try{const [vehicles,bookings]=await Promise.all([api('/api/vehicles'),api('/api/customer/bookings')]);
+    const list=bookings.reservations||[],active=list.filter(b=>['HELD','CONFIRMED'].includes(b.status));
+    $('homeSummary').replaceChildren();for(const [label,value] of [['Your vehicles',(vehicles.vehicles||vehicles).length],['Upcoming bookings',active.length],['Recent bookings',list.length]]){const c=node('article',undefined,'summary-tile');c.append(node('strong',String(value)),node('p',label));$('homeSummary').append(c)}
+    const next=active.sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at))[0];$('homeBooking').replaceChildren(next?bookingSummary(next):node('p','No upcoming booking. Choose your destination to get started.'));
+  }catch(e){$('homeSummary').textContent='Your overview is unavailable. Please try again.'}
+}
+async function loadVehicles(){let r=await api('/api/vehicles'),items=r.vehicles||r;let area=$('vehicleList');area.replaceChildren();$('vehicleChoice').replaceChildren();for(let v of items){let item=document.createElement('div');item.className='vehicle-row';let title=document.createElement('strong');title.textContent=v.plate_number+' · '+v.vehicle_type;item.append(title);let edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.onclick=async()=>{let plate=prompt('Updated plate',v.plate_number);if(!plate)return;await safe(async()=>{await api('/api/vehicles/'+encodeURIComponent(v.vehicle_id),'PATCH',{plate_number:plate,vehicle_type:v.vehicle_type});await loadVehicles()})};let del=document.createElement('button');del.className='danger';del.textContent='Remove';del.onclick=async()=>{if(!confirm('Remove this vehicle? Active bookings prevent removal.'))return;await safe(async()=>{await api('/api/vehicles/'+encodeURIComponent(v.vehicle_id),'DELETE');await loadVehicles()})};const def=node('button','Use by default','secondary');def.onclick=()=>{localStorage.setItem('parkflow-default-vehicle-'+user.id,v.vehicle_id);$('vehicleChoice').value=v.vehicle_id;display('status','Default vehicle updated for this browser.')};item.append(edit,def,del);area.append(item);let opt=document.createElement('option');opt.value=v.vehicle_id;opt.dataset.type=v.vehicle_type;opt.textContent=v.plate_number+' · '+v.vehicle_type;$('vehicleChoice').append(opt)}const saved=localStorage.getItem('parkflow-default-vehicle-'+user.id);if(items.some(v=>v.vehicle_id===saved))$('vehicleChoice').value=saved;if(!items.length)area.textContent='No registered vehicles. Add your vehicle to find compatible parking.'}
+async function addVehicle(){try{display('status',await api('/api/vehicles','POST',{plate_number:$('plate').value,vehicle_type:$('vehicleType').value}));await loadVehicles()}catch(e){display('status',e.message,true)}}
+function date(id){if(!$(id).value)throw Error('Choose arrival and departure times');return new Date($(id).value).toISOString()}
+async function discover(){try{if(!$('latitude').value||!$('longitude').value)throw Error('Choose a destination or use your location first');let start=date('start'),end=date('end');if(start>=end)throw Error('Departure must follow arrival');let v=$('vehicleChoice').selectedOptions[0];if(!v)throw Error('Register a vehicle first');let area=$('discovery');showSkeletons(area,3);let r=await api('/api/discover','POST',{start_at:start,end_at:end,vehicle_type:v.dataset.type,features:$('feature').value?[$('feature').value]:[],latitude:Number($('latitude').value),longitude:Number($('longitude').value),max_budget_minor:$('maxBudget').value===''?null:Math.round(Number($('maxBudget').value)*100)});area.replaceChildren();if(!r.results.length)area.textContent='No matching facilities reported by the Network.';for(let f of [...r.results].sort((a,b)=>a.distance_meters-b.distance_meters)){let card=document.createElement('div');card.className='facility-card';let h=document.createElement('h3');h.textContent=f.name+(f.demo?' · DEMO FACILITY':'');let meta=document.createElement('p');meta.className='muted';meta.textContent=f.address+(f.demo?' · Seeded demonstration data':'')+' · '+readable(f.availability.status)+' · Estimated cost '+(f.price_estimate.estimated_total_minor===null?'Unknown':('₹'+(f.price_estimate.estimated_total_minor/100)));let btn=document.createElement('button');btn.textContent=f.bookable_from_this_gateway?'Choose a space':'Booking unavailable';btn.disabled=!f.bookable_from_this_gateway;btn.onclick=()=>selectFacility(f.parking_id);card.append(h,meta);if(f.recommendation){let why=document.createElement('p');why.className='muted';why.textContent=(Number.isFinite(f.distance_meters)?(f.distance_meters/1000).toFixed(1)+' km from your destination · ':'')+(f.availability.available_slot_count??'Unknown number of')+' matching spaces reported. Choose a space to check live availability.';card.append(why)}const map=node('a','View on map','qr-save');map.href='https://www.openstreetmap.org/search?query='+encodeURIComponent(f.address);map.target='_blank';map.rel='noopener noreferrer';card.append(btn,map);area.append(card)}if(r.warnings.length)display('status','Network warnings: '+r.warnings.join(', '));else display('status','Choose a facility to see spaces for your stay.')}catch(e){$('discovery').replaceChildren();display('status',e.message,true)}}
+let locationLookupTimer=null,locationLookupController=null,locationLookupSequence=0;
+async function findLocations(signal){
+  const request=++locationLookupSequence,query=$('locationSearch').value.trim();
+  const target=$('locationChoices');
+  if(query.length<2){target.textContent='Enter at least two characters to search registered facilities.';return}
+  target.textContent='Searching registered facilities…';
+  try{
+    const data=await api('/api/customer/locations?q='+encodeURIComponent(query),'GET',undefined,true,{signal});
+    if(request!==locationLookupSequence||signal?.aborted)return;
+    target.replaceChildren();
+    for(const f of data.locations){
+      const button=node('button',f.name+' · '+f.address,'secondary');
+      button.onclick=()=>{$('latitude').value=f.latitude;$('longitude').value=f.longitude;$('locationLabel').textContent=f.name+' · '+f.address;target.replaceChildren()};
+      target.append(button);
+    }
+    if(!data.locations.length)target.textContent='No registered destination matches. Try a facility name or use your location.';
+  }catch(e){if(e.name!=='AbortError'&&!signal?.aborted&&request===locationLookupSequence)target.textContent=e.message}
+}
+$('locationSearch').addEventListener('input',()=>{
+  clearTimeout(locationLookupTimer);
+  locationLookupController?.abort();
+  const query=$('locationSearch').value.trim();
+  if(query.length<2){locationLookupSequence++;$('locationChoices').replaceChildren();return}
+  $('locationChoices').textContent='Suggestions will appear as you type…';
+  locationLookupTimer=setTimeout(()=>{
+    locationLookupController=new AbortController();
+    findLocations(locationLookupController.signal);
+  },300);
+});
+async function findAddress(){
+  const target=$('locationChoices');target.textContent='Looking up the address…';
+  try{const data=await api('/api/customer/geocode?q='+encodeURIComponent($('locationSearch').value.trim()));target.replaceChildren();
+    for(const place of data.locations){const button=node('button',place.name,'secondary');button.onclick=()=>{$('latitude').value=place.latitude;$('longitude').value=place.longitude;$('locationLabel').textContent=place.name;target.replaceChildren()};target.append(button)}
+    if(!data.locations.length)target.textContent='No address found. Try a more specific area or a registered facility.';
+  }catch(e){target.textContent=e.message}
+}
+async function resolveCurrentAddress(lat,lon){
+  try{const data=await api('/api/customer/reverse-geocode?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon));if(data.locations[0]&&Number($('latitude').value)===lat&&Number($('longitude').value)===lon)$('locationLabel').textContent='Near '+data.locations[0].name}
+  catch(e){/* Location remains usable when the optional address provider is unavailable. */}
+}
+function locateSearch(){
+  if(!navigator.geolocation){$('locationLabel').textContent='Location unavailable. Search for a facility instead.';return}
+  $('locationLabel').textContent='Requesting location permission…';navigator.geolocation.getCurrentPosition(p=>{$('latitude').value=p.coords.latitude;$('longitude').value=p.coords.longitude;$('locationLabel').textContent='Using your current location.'},()=>{$('locationLabel').textContent='Location permission unavailable. Search for a facility instead.'},{timeout:12000,maximumAge:0});
+}
+let facilityRequest=0;
+function currentSearch(q){try{return selectedParking===q.get('parking_id')&&date('start')===q.get('start_at')&&date('end')===q.get('end_at')&&$('vehicleChoice').selectedOptions[0]?.dataset.type===q.get('vehicle_type')&&$('feature').value===q.get('features')}catch(e){return false}}
+async function selectFacility(pid){const request=++facilityRequest;selectedParking=pid;$('insights').replaceChildren();bookingReceipt=null;$('review').classList.add('hidden');$('slotPanel').classList.remove('hidden');$('available').textContent='Checking PMS availability…';$('layoutScene').replaceChildren();spatialData=null;spatialQuery=null;try{let v=$('vehicleChoice').selectedOptions[0];if(!v)throw Error('Register a vehicle first');let q=new URLSearchParams({parking_id:pid,start_at:date('start'),end_at:date('end'),vehicle_type:v.dataset.type,features:$('feature').value});let r=await api('/api/availability?'+q);if(request!==facilityRequest||!currentSearch(q))return;let area=$('available');area.replaceChildren();for(let slot of r.slots||[]){let btn=document.createElement('button');btn.className='secondary';btn.textContent=slot.slot_code+' · est. ₹'+slot.estimated_amount+(slot.charger?' · Charger '+readable(slot.charger.status):slot.features?.includes('EV')?' · Charger unverified':'');btn.onclick=()=>{if(currentSearch(q))review(slot.slot_code);else display('status','Search criteria changed. Refresh the facility first.',true)};area.append(btn)}if(!(r.slots||[]).length)area.textContent='No compatible spaces are available for this time.';await loadSpatial(pid,q);if(request===facilityRequest)loadInsights(pid,request)}catch(e){if(request===facilityRequest){$('available').textContent='Availability unavailable';display('status',e.message,true)}}}
+
+function analyticsCards(panel,data){
+  panel.replaceChildren();
+  function card(label,value,detail){
+    const tile=document.createElement('div');tile.className='pf-kpi';
+    const caption=document.createElement('span'),number=document.createElement('strong'),hint=document.createElement('small');
+    caption.textContent=label;number.textContent=value;hint.textContent=detail;tile.append(caption,number,hint);panel.append(tile);
+  }
+  if(!data.capacity){panel.textContent='No recent session counts available.';return}
+  card('Occupied now',data.occupied+' / '+data.capacity,data.utilization+'% occupied by active sessions');
+  const o=data.forecasts?.occupancy,q=data.queue,d=data.forecasts?.demand;
+  if(o){
+    card('Estimated occupancy in 30 min',o.value.toFixed(1)+'%', 'About '+Math.round(data.capacity*(1-o.value/100))+' empty spaces before holds and bookings. This is a prediction, not a guaranteed space.');
+  }else card('Estimated occupancy in 30 min','Unavailable',data.status.occupancy==='insufficient_history'?'Needs 30 minutes of stable inventory.':'Model unavailable.');
+  card('Estimated entry wait',q?(q.wait_minutes===null?'Overloaded':q.wait_minutes.toFixed(1)+' min'):'Unavailable',q?'From last hour admissions and configured lane rates.':'Needs an hour of data and configured gate rates.');
+  if(panel.id==='agencyOutlook'){
+    card('Daily entries',d?Math.round(d.value):'Unavailable',d?d.source+' · '+d.warning:'Needs seven complete local days.');
+    card('Recent admissions',data.last_hour??'—','Last 60 minutes · observed');
+    const history=document.createElement('div');history.className='pf-kpi';history.textContent='Previous 7 days · entries';
+    const bars=document.createElement('div');bars.className='pf-spark';
+    for(const n of data.daily){
+      const bar=document.createElement('span');bar.textContent=n??'–';bar.style.height=(24+44*(n||0)/Math.max(1,...data.daily))+'px';bars.append(bar)
+    }
+    history.append(bars);panel.append(history)
+  }
+}
+async function loadInsights(pid,request){
+  const panel=$('insights');
+  try{
+    const data=await api('/api/ml/facilities/'+encodeURIComponent(pid));
+    if(request!==facilityRequest)return;
+    analyticsCards(panel,data);
+  }catch(e){if(request===facilityRequest)panel.textContent='Outlook unavailable. Check the live list below.'}
+}
+let spatialData=null, spatialQuery=null, spatialRequest=0;
+function zoneOptions(){
+  const zone=$('layoutZone'),old=zone.value;
+  zone.replaceChildren(new Option('All zones',''));
+  for(const z of new Set(spatialData.slots.filter(s=>s.floor===$('layoutFloor').value).map(s=>s.zone)))zone.add(new Option(z,z));
+  if([...zone.options].some(o=>o.value===old))zone.value=old;
+  drawSpatial();
+}
+function spaceDescription(slot){
+  let result=slot.slot_code+' · '+readable(slot.state)+' · '+readable(slot.vehicle_type);
+  if(slot.dimensions){const d=slot.dimensions;result+=' · '+d.length_m+' × '+d.width_m+' m · '+d.height_m+' m clearance (operator recorded)'}
+  else result+=' · Bay measurements not recorded';
+  if(slot.charger)result+=' · Charger '+readable(slot.charger.status)+' · '+slot.charger.connector+' · '+slot.charger.power_kw+' kW · ₹'+slot.charger.price_per_kwh+'/kWh (separate from parking)';
+  else if(slot.features?.includes('EV'))result+=' · EV-compatible space; charger availability not verified';
+  return result;
+}
+function drawSpatial(){
+  const scene=$('layoutScene'), floor=$('layoutFloor').value;scene.replaceChildren();
+  if(!spatialData)return;
+  const zones=new Map();for(const slot of spatialData.slots.filter(s=>s.floor===floor&&(!$("layoutZone").value||s.zone===$("layoutZone").value))){if(!zones.has(slot.zone))zones.set(slot.zone,[]);zones.get(slot.zone).push(slot)}
+  for(const [zone,slots] of zones){const section=document.createElement('section');section.className='spatial-zone';const heading=document.createElement('h4');heading.textContent='Zone '+zone;section.append(heading);const grid=document.createElement('div');grid.className='spatial-slots';
+    if(slots.some(s=>s.position))grid.classList.add('agency-grid');
+    for(const slot of slots){const button=document.createElement('button');button.type='button';button.className='spatial-slot state-'+slot.state.toLowerCase();button.textContent=slot.slot_code+' · '+slot.state;
+    if(slot.position){button.style.gridColumn=String(slot.position.column);button.style.gridRow=String(slot.position.row)}
+    button.setAttribute('aria-label',slot.slot_code+', '+slot.vehicle_type+', '+slot.state);button.onclick=()=>{ $('layoutInfo').textContent=spaceDescription(slot)+(slot.estimated_amount!=null?' · Estimated parking ₹'+slot.estimated_amount:'');if(slot.state==='FREE'&&spatialQuery&&currentSearch(spatialQuery))review(slot.slot_code);else if(slot.state==='FREE')$('layoutInfo').textContent+=' · Refresh after changing search criteria.';};grid.append(button)}section.append(grid);scene.append(section)}
+  window.parkflowDraw3D?.(spatialData,floor,$('layoutZone').value,slot=>{ $('layoutInfo').textContent=spaceDescription(slot);if(slot.state==='FREE'&&spatialQuery&&currentSearch(spatialQuery))review(slot.slot_code); },slot=>{$('layoutInfo').textContent=spaceDescription(slot)});
+  scene.style.transform='rotateX('+Number($('layoutAngle').value)+'deg)';
+}
+async function loadSpatial(pid,q){const id=++spatialRequest;spatialData=null;spatialQuery=null;$('layoutScene').replaceChildren();$('layoutInfo').textContent='';$('layoutStatus').textContent='Checking the floor layout…';try{const data=await api('/api/layout?'+q);if(id!==spatialRequest||!currentSearch(q))return;spatialData=data;spatialQuery=new URLSearchParams(q);const floor=$('layoutFloor'),old=floor.value;floor.replaceChildren();for(const name of [...new Set(data.slots.map(s=>s.floor))]){const opt=document.createElement('option');opt.value=name;opt.textContent=(data.floors||[]).find(f=>f.code===name)?.label||('Floor '+name);floor.append(opt)}if([...floor.options].some(o=>o.value===old))floor.value=old;$('layoutStatus').textContent=(data.geometry==='agency_grid'?'Agency grid · unmapped spaces auto-arranged · ':'Schematic · ')+pid+' · '+data.slots.length+' spaces · Checked '+new Date(data.checked_at).toLocaleTimeString();zoneOptions()}catch(e){if(id===spatialRequest)$('layoutStatus').textContent='Layout unavailable: '+e.message}}
+let layoutPollBusy=false;
+setInterval(async()=>{
+  const query=spatialQuery;
+  if(layoutPollBusy||document.hidden||!query||!currentSearch(query)||$('search').classList.contains('hidden')||$('slotPanel').classList.contains('hidden'))return;
+  layoutPollBusy=true;
+  try{
+    const data=await api('/api/layout?'+query);
+    if(query!==spatialQuery||!currentSearch(query))return;
+    if(JSON.stringify([data.slots,data.floors])===JSON.stringify([spatialData.slots,spatialData.floors]))return;
+    const selected=$('layoutFloor').value;
+    $('layoutFloor').replaceChildren(...[...new Set(data.slots.map(slot=>slot.floor))].map(code=>
+      new Option(data.floors?.find(floor=>floor.code===code)?.label||'Floor '+code, code)));
+    if([...$('layoutFloor').options].some(option=>option.value===selected))$('layoutFloor').value=selected;
+    spatialData=data;zoneOptions();
+    $('layoutStatus').textContent=data.slots.length+' spaces · Checked '+new Date(data.checked_at).toLocaleTimeString();
+  }catch(error){$('layoutStatus').textContent='Could not refresh the layout. Booking availability is checked before a hold.'}
+  finally{layoutPollBusy=false}
+},20000);
+$('layoutZone').addEventListener('change',drawSpatial);$('layoutFloor').addEventListener('change',()=>{if(spatialData)zoneOptions()});$('layoutAngle').addEventListener('input',drawSpatial);$('layoutRefresh').addEventListener('click',()=>selectFacility(selectedParking));
+for(const field of ['start','end','vehicleChoice','feature'])$(field).addEventListener('change',()=>{++facilityRequest;++spatialRequest;spatialData=null;spatialQuery=null;bookingReceipt=null;$('review').classList.add('hidden');$('slotPanel').classList.add('hidden')});
+async function review(code){const request=facilityRequest;try{let r=await api('/api/bookings/review','POST',{parking_id:selectedParking,vehicle_id:$('vehicleChoice').value,slot_code:code,start_at:date('start'),end_at:date('end'),required_features:$('feature').value?[$('feature').value]:[]});if(request!==facilityRequest)return;bookingReceipt=r.receipt;$('reviewText').textContent=[r.preview.facility_id+' · '+r.preview.slot.slot_code, 'Vehicle '+r.preview.vehicle, new Date(r.preview.start_at).toLocaleString()+' – '+new Date(r.preview.end_at).toLocaleString(),'Quoted ₹'+r.preview.slot.estimated_amount+' · Hold for five minutes'].join('\n');$('review').classList.remove('hidden')}catch(e){display('status',e.message,true)}}
+async function confirmBooking(){try{let r=await api('/api/bookings/confirm','POST',{receipt:bookingReceipt});bookingReceipt=null;$('review').classList.add('hidden');display('status',r);tab('bookings')}catch(e){display('status',e.message,true)}}
+function extensionControls(id){
+  const panel=document.createElement('div'),label=document.createElement('label'),minutes=document.createElement('input'),preview=document.createElement('button'),approve=document.createElement('button'),message=document.createElement('p');
+  const path='/api/bookings/'+encodeURIComponent(id)+'/extension';
+  minutes.id='extension-'+id;minutes.type='number';minutes.min=1;minutes.max=120;minutes.step=1;minutes.value=15;
+  label.htmlFor=minutes.id;label.textContent='Extension minutes';preview.type=approve.type='button';preview.textContent='Check extension';approve.textContent='Confirm no-charge extension';approve.hidden=true;message.setAttribute('role','status');
+  let quote=null;
+  minutes.oninput=()=>{quote=null;approve.hidden=true;message.textContent=''};
+  preview.onclick=async()=>{
+    quote=null;approve.hidden=true;preview.disabled=true;minutes.disabled=true;
+    try{
+      if(!minutes.checkValidity()||!minutes.value)throw Error('Enter a whole number of minutes from 1 to 120.');
+      quote=await api(path+'/preview','POST',{minutes:Number(minutes.value)});
+      const end=new Date(quote.new_end_at).toLocaleString();
+      message.textContent=quote.can_confirm?'Extend until '+end+' at no additional charge.':'Proposed end '+end+'. Estimated additional charge ₹'+Number(quote.additional_amount).toFixed(2)+'. '+(quote.reason||'Cannot confirm.');
+      approve.hidden=!quote.can_confirm;
+    }catch(e){message.textContent=e.message}finally{preview.disabled=false;minutes.disabled=false}
+  };
+  approve.onclick=async()=>{
+    if(!quote?.can_confirm)return;
+    approve.disabled=true;preview.disabled=true;minutes.disabled=true;
+    try{await api(path+'/confirm','POST',{previous_end_at:quote.previous_end_at,new_end_at:quote.new_end_at});await loadBookings();display('status','Parking session extended.');}
+    catch(e){message.textContent=e.message;quote=null;approve.hidden=true;}
+    finally{approve.disabled=false;preview.disabled=false;minutes.disabled=false}
+  };
+  panel.append(label,minutes,preview,approve,message);return panel;
+}
+let bookingPage=1;
+async function loadBookings(page=bookingPage){
+  bookingPage=page;
+  const area=$('bookingList');showSkeletons(area,3);
+  try{
+    let d=await api('/api/customer/bookings?page='+page+'&page_size=20');
+    area.replaceChildren();
+    for(let b of d.reservations||[]){
+      let div=document.createElement('div');div.className='facility-card';div.append(bookingSummary(b));
+      if(b.status==='HELD'){
+        let pay=document.createElement('button');pay.textContent='Review payment';pay.onclick=()=>payment(b.reservation_id);
+        let cancel=document.createElement('button');cancel.className='danger';cancel.textContent='Cancel unpaid hold';cancel.onclick=()=>cancelBooking(b.reservation_id);div.append(pay,cancel);
+      }
+      if(b.status==='CONFIRMED'&&!b.session&&Date.parse(b.start_at)>Date.now()){
+        let paidCancel=document.createElement('button');paidCancel.className='danger';paidCancel.textContent='Review booking cancellation';paidCancel.onclick=()=>cancelBooking(b.reservation_id);div.append(paidCancel);
+      }
+      if(b.session&&['ACTIVE','OVERSTAY'].includes(b.session.status)){
+        let quote=document.createElement('button');quote.className='secondary';quote.textContent='Review estimated exit charge';
+        quote.onclick=async()=>{try{let data=await api('/api/bookings/'+encodeURIComponent(b.reservation_id)+'/exit-quote');display('status','Estimated total ₹'+Number(data.estimated_total).toFixed(2)+' · Already paid ₹'+Number(data.already_paid).toFixed(2)+' · Estimated remaining ₹'+Number(data.estimated_outstanding).toFixed(2)+'. The final charge is checked at exit.')}catch(e){display('status',e.message,true)}};
+        div.append(quote);
+      }
+      if(b.session?.status==='ACTIVE')div.append(extensionControls(b.reservation_id));
+      area.append(div);
+    }
+    if(!(d.reservations||[]).length)area.textContent=d.pagination?.total_items?'No bookings on this page.':'No reservations yet.';
+    if((d.partial_failure_facilities||[]).length)display('status','Partial facility failures: '+d.partial_failure_facilities.join(', '),true);
+    const pagination=d.pagination||{page:1,total_pages:1,has_previous:false,has_next:false};
+    if(pagination.total_pages>1){
+      const controls=document.createElement('div');controls.className='chat-actions';
+      const previous=document.createElement('button');previous.type='button';previous.className='secondary';previous.textContent='Previous';previous.disabled=!pagination.has_previous;previous.onclick=()=>loadBookings(page-1);
+      const label=node('span','Page '+pagination.page+' of '+pagination.total_pages,'muted');
+      const next=document.createElement('button');next.type='button';next.className='secondary';next.textContent='Next';next.disabled=!pagination.has_next;next.onclick=()=>loadBookings(page+1);
+      controls.append(previous,label,next);area.append(controls);
+    }
+  }catch(e){area.replaceChildren();display('status',e.message,true)}
+}
+async function payment(id){try{
+  let p=await api('/api/bookings/'+encodeURIComponent(id)+'/pay/review','POST');
+  const amount=Number(p.preview.booking?.scheduled_amount??p.preview.booking?.estimated_amount);
+  if(!Number.isFinite(amount))throw Error('Payment amount is unavailable. Please refresh the review.');
+  const real=String(p.preview.terms||'').toLowerCase().includes('razorpay');
+  const prompt=real?'Continue to secure payment checkout for ₹'+amount.toFixed(2)+'? ParkFlow will confirm only after provider verification.':'Confirm sandbox payment of ₹'+amount.toFixed(2)+'? No real money will be charged.';
+  if(!confirm(prompt))return;
+  let r=await api('/api/bookings/'+encodeURIComponent(id)+'/pay','POST',{receipt:p.receipt});
+  if(r.checkout_url){display('status','Opening secure payment provider checkout. Return to My Bookings after payment to verify settlement.');window.location.assign(r.checkout_url);return}
+  if(r.qr_token){$('credential').classList.remove('hidden');display('credential','Booking confirmed. Your QR pass is ready. Save it and show it to the parking attendant.');$('qr').value=r.qr_token;$('scanPlate').value=r.reservation?.vehicle_plate||'';await loadGateFacilities(p.preview.parking_id);await renderCredentialQr(r.qr_token)}
+  else display('status',r.message||'Payment status is not confirmed yet. Check My Bookings before retrying.');
+  await loadBookings()
+}catch(e){display('status',e.message,true)}}
+async function checkPaymentStatus(id){try{
+  const r=await api('/api/bookings/'+encodeURIComponent(id)+'/payment-status');
+  if(r.payment_status==='SUCCEEDED'){let q=r.qr_token?{qr_token:r.qr_token}:await api('/api/bookings/'+encodeURIComponent(id)+'/access-credential/refresh','POST');$('credential').classList.remove('hidden');$('qr').value=q.qr_token;$('scanPlate').value=r.reservation?.vehicle_plate||'';await loadGateFacilities();await renderCredentialQr(q.qr_token);display('credential','Payment verified by the PMS. Your QR pass is ready.')}
+  else if(r.payment_status==='PENDING'&&r.checkout_url){display('status','Payment is not yet verified. Reopen the secure payment link to complete it.');if(confirm('Open the secure payment checkout again?'))window.location.assign(r.checkout_url)}
+  else display('status',r.message||'Payment status: '+r.payment_status,true);
+  await loadBookings()
+}catch(e){display('status',e.message,true)}}
+async function cancelBooking(id){try{
+  const base='/api/bookings/'+encodeURIComponent(id)+'/cancel',review=await api(base+'/review','POST'),quote=review.preview.cancellation;
+  const terms=quote.cancellation_type==='SANDBOX_REFUND'?'Cancel this paid demo booking and record a simulated ₹'+(quote.refund_amount_minor/100).toFixed(2)+' refund? No real money will move.':quote.cancellation_type==='PROVIDER_REFUND'?'Cancel this paid booking and request a verified Razorpay refund of ₹'+(quote.refund_amount_minor/100).toFixed(2)+'? Provider processing may remain pending.':'Cancel this unpaid hold?';
+  if(!confirm(terms))return;
+  const result=await api(base,'POST',{receipt:review.receipt});
+  await loadBookings();
+  const message=result.refund_status==='SIMULATED_REFUND_RECORDED'?'Booking cancelled. A sandbox refund was recorded; no real money moved.':result.refund_status==='PROVIDER_REFUND_PROCESSED'?'Booking cancelled. Razorpay reports the refund as processed.':result.refund_status==='PROVIDER_REFUND_PENDING'?'Booking cancelled. The provider refund is pending confirmation and flagged for staff reconciliation.':result.refund_status==='PROVIDER_REFUND_FAILED'?'Booking cancelled, but Razorpay rejected the refund. Contact support.':'Unpaid hold cancelled.';display('status',message,result.refund_due===true);
+}catch(e){display('status',e.message,true)}}
+let facilityGates={};
+async function loadGateFacilities(selected){
+  const locations=(await api('/api/customer/locations')).locations;
+  facilityGates=Object.fromEntries(locations.map(f=>[f.parking_id,f.gate_ids]));
+  for(const id of ['gateFacility','opParking']){
+    const select=$(id), current=selected||select.value;
+    select.replaceChildren(...locations.map(f=>new Option(f.name+(f.demo?' · Demo':''),f.parking_id)));
+    if(locations.some(f=>f.parking_id===current))select.value=current;
+  }
+  $('opGate').replaceChildren(...Object.values(facilityGates).flatMap(gates=>Object.values(gates)).map(gate=>new Option(gate,gate)));
+  syncGate();
+}
+function syncGate(){ $('gateId').value=facilityGates[$('gateFacility').value]?.entry||''; }
+async function scan(direction){try{let pid=$('gateFacility').value;let g=facilityGates[pid]?.[direction];if(!g)throw Error('No simulated gate is registered for this facility');$('gateId').value=g;let r=await api('/api/gate/'+direction,'POST',{qr_token:$('qr').value,observed_plate:$('scanPlate').value,gate_id:g});$('gateResult').textContent=r.pac_acknowledged?'Your '+direction+' was authorized.':'Access could not be confirmed. Please ask the attendant for help.';if(!r.pac_acknowledged)display('status','Access was not confirmed. Please contact the attendant.',true);else display('status','Your '+direction+' was confirmed.')}catch(e){display('status',e.message,true)}}
+let chatConversationId=null,chatRevision=null,chatBusy=false,chatReceipt=null,chatLoaded=false;
+let chatPendingTool=null,chatPendingPayment=false,chatConfirmationCache=null;
+let chatProgressTimer=null,chatProgressStart=0;
+async function pollAgentProgress(){if(!chatBusy||!chatConversationId)return;try{let result=await api('/api/assistant/agent-progress/'+encodeURIComponent(chatConversationId));if(!chatBusy||!result.tasks?.length||result.started<chatProgressStart-1)return;$('chatLoading').textContent=result.tasks.map(t=>t.role+': '+t.state.toLowerCase().replaceAll('_',' ')).join(' · ')}catch(e){/* Existing loading state remains; no invented progress. */}}
+function setChatBusy(b){chatBusy=b;if(b)abortRecognition();if(chatProgressTimer){clearInterval(chatProgressTimer);chatProgressTimer=null}if(b){chatProgressStart=Date.now()/1000;$('chatLoading').textContent='ParkFlow is working on your request…';chatProgressTimer=setInterval(pollAgentProgress,2000)}$('chatSend').disabled=b;$('chatLoading').classList.toggle('hidden',!b);
+  for(let id of ['listenButton','locationButton','chatConfirmButton'])$(id).disabled=b}
+function chatError(error){$('chatError').textContent=error;$('chatError').classList.remove('hidden')}
+function renderChat(state){
+  const previous=chatConfirmationCache;
+  if(state.status==='AWAITING_CONFIRMATION'&&!state.confirmation&&previous?.conversation_id===state.conversation_id&&previous.expires>Date.now())state={...state,confirmation:previous.confirmation};
+  if(state.confirmation)chatConfirmationCache={conversation_id:state.conversation_id,confirmation:state.confirmation,expires:previous?.confirmation?.receipt===state.confirmation.receipt?previous.expires:Date.now()+(state.confirmation.expires_in_seconds||120)*1000};
+  else if(state.status!=='AWAITING_CONFIRMATION')chatConfirmationCache=null;
+
+  $('chatWaiting').textContent=state.waiting_for_user&&state.messages?.length?'Your turn · reply below or choose an option.':'';chatConversationId=state.conversation_id;chatRevision=state.revision??null;const transcript=$('chatTranscript');transcript.replaceChildren();
+  for(let m of state.messages||[]){let b=document.createElement('div');b.className='chat-message '+m.role;
+    let span=document.createElement('span');span.textContent=m.content;
+    let when=document.createElement('time');when.className='chat-time';when.textContent=new Date(m.at*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    b.append(span,when);transcript.append(b)}
+  if(!(state.messages||[]).length){let empty=document.createElement('p');empty.className='muted';empty.textContent='Hello! Tell me where and when you need parking. I’ll ask for any missing details.';transcript.append(empty)}
+  transcript.scrollTop=transcript.scrollHeight;
+  $('chatMode').textContent=state.mode==='agent_unavailable'?'The assistant is temporarily unavailable. Your conversation is saved.':readable(state.status||'Ready');
+  if(state.mode==='DEGRADED_NO_MODEL'||state.mode==='DEGRADED_NO_WORKERS') $('chatMode').textContent+=' · Live AI temporarily unavailable';
+  if(state.mode==='TEST_SIMULATION') $('chatMode').textContent+=' · Test simulation';
+  const area=$('chatCards');area.replaceChildren();
+  if(!state.messages?.length){
+    for(const text of ['Find parking tomorrow evening','Find covered parking near me','Show my support tickets']){
+      const prompt=document.createElement('button');prompt.className='secondary';prompt.textContent=text;prompt.onclick=()=>sendChat(text);area.append(prompt)
+    }
+  }
+  for(let option of state.cards||[]){let b=document.createElement('button');b.type='button';b.className='chat-option';
+    let title=document.createElement('strong');title.textContent=option.title||option.id;
+    let info=document.createElement('small');info.textContent=option.detail||'';b.append(title,info);
+    if(['INVENTORY','CURRENT_AVAILABILITY'].includes(state.status) && option.kind==='slot') b.disabled=true;
+    else b.onclick=()=>sendChat('', 'select_'+option.kind,option.id);area.append(b)}
+  chatPendingPayment=!!state.pending_payment;
+  if(state.payment_checkout_url){let checkout=document.createElement('a');checkout.href=state.payment_checkout_url;checkout.target='_blank';checkout.rel='noopener noreferrer';checkout.className='button';checkout.textContent='Open secure payment checkout';area.append(checkout)}
+  $('chatConfirmation').classList.add('hidden');chatReceipt=null;chatPendingTool=null;
+  if(state.status==='AWAITING_CONFIRMATION'&&!state.confirmation){
+    $('chatPreview').textContent='This review is no longer available. Choose Not now, then select your space again for a fresh review.';
+    $('chatConfirmButton').disabled=true;$('chatConfirmation').classList.remove('hidden')
+  }
+  if(state.confirmation){$('chatConfirmButton').disabled=false;chatReceipt=state.confirmation.receipt;chatPendingTool=state.confirmation.tool;
+    let p=state.confirmation.preview||{};let terms=[];
+    if(p.facility_id)terms.push('Facility: '+p.facility_id);
+    if(p.slot?.slot_code)terms.push('Slot: '+p.slot.slot_code);
+    if(p.vehicle)terms.push('Vehicle: '+p.vehicle);
+    if(p.start_at)terms.push('Arrival: '+p.start_at);
+    if(p.end_at)terms.push('Departure: '+p.end_at);
+    if(p.pricing_note)terms.push(p.pricing_note);
+    if(p.booking)terms.push('Payment review · '+readable(p.booking.status));
+    if(p.booking?.scheduled_amount!=null)terms.push('Payment amount ₹'+Number(p.booking.scheduled_amount).toFixed(2));if(p.terms)terms.push(p.terms);
+    $('chatConfirmButton').textContent=({create_hold:'Confirm this action · Hold slot',confirm_booking:'Confirm payment',cancel_booking:'Confirm this action · Cancel booking'})[state.confirmation.tool]||'Confirm this action';
+    $('chatPreview').textContent=terms.join('\n')||'Confirm this server-validated request?';
+    $('chatConfirmation').classList.remove('hidden')}
+  if(state.pending_payment && state.booking_id){
+    let pay=document.createElement('button');pay.textContent='Check payment status';pay.onclick=()=>checkPaymentStatus(state.booking_id);area.append(pay)}
+  if(state.verified_result?.qr_token){
+    const token=state.verified_result.qr_token;
+    let open=document.createElement('button');open.className='secondary';open.textContent='Show my QR credential';
+    open.onclick=async()=>{tab('bookings');$('credential').classList.remove('hidden');$('qr').value=token;
+      await renderCredentialQr(token)};
+    area.append(open);
+    (async()=>{try{let csrf=sessionStorage.getItem('parkflow_csrf');
+      let response=await fetch('/api/credentials/qr',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({qr_token:token})});
+      if(!response.ok)return;const url=URL.createObjectURL(await response.blob());
+      const qr=document.createElement('img');qr.className='chat-qr';qr.src=url;qr.alt='Validated booking access QR';
+      qr.width=190;qr.height=190;qr.onload=()=>URL.revokeObjectURL(url);area.append(qr)
+    }catch(e){/* Access credential remains available in My Bookings. */}})()}
+  if(state.verified_result?.reservation_id&&state.status==='COMPLETED'){
+    let link=document.createElement('button');link.className='secondary';link.textContent='View my booking';link.onclick=()=>tab('bookings');area.append(link)}
+}
+async function loadConversation(){if(chatBusy)return;try{let data=await api('/api/assistant/chat');renderChat(data);chatLoaded=true}catch(e){chatError(e.message)}}
+function isCurrentApproval(text,tool){
+  const phrase=String(text).toLowerCase().trim().replace(/[.!?,]+$/g,'').trim();
+  return ({create_hold:['confirm','confirm this action','confirm hold','yes confirm hold'],confirm_booking:['confirm','confirm this action','confirm payment','yes confirm payment'],cancel_booking:['confirm','confirm this action','confirm cancellation']})[tool]?.includes(phrase)===true;
+}
+async function sendChat(text,action='message',value=null){if(chatBusy)return;
+  if(action==='message'&&chatPendingTool&&/^(?:no|not now|discard|discard (?:this|the) (?:pending )?action|cancel this action)[.! ]*$/i.test(text.trim()))return rejectAssistant();
+  if(action==='message'&&chatReceipt&&isCurrentApproval(text,chatPendingTool)){ $('question').value='';return confirmAssistant() }
+  if(action==='message'&&chatPendingPayment&&/^continue to (?:sandbox )?payment[.! ]*$/i.test(text.trim()))return sendChat('','pay_booking');
+  if(action==='message'&&!text.trim())return;
+  setChatBusy(true);$('chatError').classList.add('hidden');
+  try{let result=await api('/api/assistant/chat','POST',{text,action,value,conversation_id:chatConversationId,revision:chatRevision});
+    renderChat(result);if(result.message)speakAssistant(result.message, result.confirmation);
+    if(action==='message')$('question').value='';
+  }catch(e){chatError(e.message)}finally{setChatBusy(false);resumeVoice()}}
+async function ask(){return sendChat($('question').value)}
+async function rejectAssistant(){if(chatBusy)return;setChatBusy(true);
+  try{let r=chatReceipt?await api('/api/assistant/chat/reject','POST',{receipt:chatReceipt}):
+    await api('/api/assistant/chat','POST',{action:'discard_pending',conversation_id:chatConversationId,revision:chatRevision});renderChat(r);if(r.message)speakAssistant(r.message)}
+  catch(e){chatError(e.message)}finally{setChatBusy(false);resumeVoice()}}
+async function confirmAssistant(){
+  if(!chatReceipt||chatBusy)return;
+  setChatBusy(true);$('chatError').classList.add('hidden');
+  const tool=chatPendingTool;
+  try{
+    let result=await api('/api/assistant/chat/confirm','POST',{receipt:chatReceipt});
+    renderChat(result);
+    // Preparing a payment preview does not charge or confirm payment.
+    if(tool==='create_hold'&&result.pending_payment){
+      try{
+        result=await api('/api/assistant/chat','POST',{action:'pay_booking',conversation_id:chatConversationId,revision:chatRevision});
+        renderChat(result);
+      }catch(e){chatError('Hold created. Payment review unavailable: '+e.message)}
+    }
+    if(result.message)speakAssistant(result.message,result.confirmation);
+    await loadBookings()
+  }catch(e){chatError(e.message)}
+  finally{setChatBusy(false);resumeVoice()}
+}
+async function shareChatLocation(){if(!navigator.geolocation){chatError('Browser location is unavailable. Tell me a registered facility or area instead.');return}
+  $('voiceStatus').textContent='Requesting location permission…';navigator.geolocation.getCurrentPosition(
+    p=>{let coords=p.coords.latitude.toFixed(6)+','+p.coords.longitude.toFixed(6);sendChat('','share_location',coords)},
+    e=>chatError('Location permission failed: '+e.message),{enableHighAccuracy:false,timeout:12000,maximumAge:0})}
+$('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+async function operatorData(){try{let data=await api('/api/operator/operations');$('operatorResult').textContent=JSON.stringify(data,null,2);let el=$('occupancySummary');el.replaceChildren();for(let [pid,v] of Object.entries(data.occupancy?.facilities||{})){let card=document.createElement('div');card.className='facility-card';card.textContent=pid+' · PMS active sessions: '+v.authoritative_active_sessions+' · sensor slots: '+(v.latest_sensor_slots??'unknown')+' · reconciliation: '+v.reconciliation;el.append(card)}if(data.occupancy?.conflicts?.length||data.occupancy?.unknown?.length)display('status','Occupancy discrepancies require staff review.',true)}catch(e){display('status',e.message,true)}}
+async function recordObservation(){try{let p={event_id:crypto.randomUUID(),parking_id:$('opParking').value,slot_code:$('opSlot').value,source:'operator-sensor-simulator',observed_state:$('opState').value,source_time:Math.floor(Date.now()/1000)};display('status',await api('/api/operator/observations','POST',p));await operatorData()}catch(e){display('status',e.message,true)}}
+async function reconcileCommand(){try{let id=$('opCommand').value.trim();if(!id)throw Error('Enter a PAC outbox command ID');let data=await api('/api/operator/pac-commands/'+encodeURIComponent(id)+'/reconcile','POST');$('opReconcileResult').textContent=JSON.stringify(data,null,2);await operatorData()}catch(e){display('status',e.message,true)}}
+async function recoverGate(){try{let gate=$('opGate').value;if(!confirm('Run an audited recovery of '+gate+'? The controller must report physical CLOSED (or accept a verified manual close).'))return;display('status',await api('/api/operator/gates/'+encodeURIComponent(gate)+'/recover','POST'));await operatorData()}catch(e){display('status',e.message,true)}}
+async function staffFallback(){try{let direction=$('opDirection').value,pid=$('opParking').value,gate=facilityGates[pid]?.[direction.toLowerCase()];let p={direction,parking_id:pid,reservation_id:$('opReservation').value,observed_plate:$('opPlate').value,gate_id:gate,verification_method:$('opVerification').value,verification_reference:$('opReference').value,reason:$('opReason').value};if(!confirm('Review manual access attempt:\n'+JSON.stringify(p,null,2)+'\nAuthorize this audited request?'))return;display('status',await api('/api/operator/access-fallback','POST',p));await operatorData()}catch(e){display('status',e.message,true)}}
+window.addEventListener('pagehide',stopVoice);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});boot();
+
+let currentQrUrl=null;
+async function renderCredentialQr(token){let csrf=sessionStorage.getItem('parkflow_csrf');let r=await fetch('/api/credentials/qr',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({qr_token:token})});if(!r.ok){display('status','QR image could not load. Please retry before leaving this page.',true);return}if(currentQrUrl)URL.revokeObjectURL(currentQrUrl);currentQrUrl=URL.createObjectURL(await r.blob());let img=document.createElement('img');img.src=currentQrUrl;img.width=220;img.height=220;img.alt='Signed parking credential QR; keep it private';const save=node('a','Save QR pass','qr-save');save.href=currentQrUrl;save.download='ParkFlow-QR-pass.png';const enlarge=node('button','Enlarge QR','secondary');enlarge.onclick=()=>{const dialog=document.createElement('dialog');const large=img.cloneNode();large.width=large.height=360;const close=node('button','Close');close.onclick=()=>dialog.close();dialog.append(large,close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal()};$('qrImage').replaceChildren(img,save,enlarge)}
+async function loadProfile(){try{let p=await api('/api/profile');$('profileDetails').textContent=p.email;$('profileEmail').value=p.email}catch(e){display('status',e.message,true)}}
+async function saveProfile(){try{let result=await api('/api/profile','PATCH',{email:$('profileEmail').value,current_password:$('profileCurrent').value});display('status',result);await loadProfile();await window.parkflowCredentialsUpdated?.()}catch(e){display('status',e.message,true)}}
+async function changePassword(){try{let result=await api('/api/profile/password','POST',{current_password:$('passwordOld').value,new_password:$('passwordNew').value});sessionStorage.removeItem('parkflow_csrf');alert('Password updated; please sign in again.');location.reload()}catch(e){display('status',e.message,true)}}
+let notificationLoad=0;
+async function loadNotifications(){
+  let request=++notificationLoad,area=$('notificationList'),notice=$('notificationsStatus');
+  notice.textContent='Loading notifications…';
+  try{
+    const result=await api('/api/notifications');
+    if(request!==notificationLoad)return;
+    const rows=result.notifications.map(item=>{
+      const card=document.createElement('article'),body=document.createElement('p');
+      card.className='facility-card';
+      body.textContent=new Date(item.created_at*1000).toLocaleString()+' · '+item.message;
+      card.append(body);
+      const state=document.createElement('span');state.textContent=item.read?'Read':'Unread';card.append(state);
+      if(!item.read){
+        const mark=document.createElement('button');mark.type='button';mark.className='secondary';mark.textContent='Mark as read';
+        mark.onclick=async()=>{mark.disabled=true;try{
+          await api('/api/notifications/'+encodeURIComponent(item.id)+'/read','POST');
+          state.textContent='Read';mark.remove();
+        }catch(e){notice.textContent=e.message;mark.disabled=false}};
+        card.append(mark);
+      }
+      return card;
+    });
+    area.replaceChildren(...rows);
+    if(!rows.length)area.textContent='No notifications available.';
+    const missing=result.partial_failure_facilities||[];
+    notice.textContent=missing.length?'Some facility notifications could not be loaded: '+missing.join(', ')+'.':'';
+  }catch(e){if(request===notificationLoad)notice.textContent=e.message}
+}
+// Recognition is invalidated before playback. Late events cannot authorize an action.
+let recognition=null,voiceActive=false,voiceSpeaking=false,voiceEpoch=0,voiceTimer=null;
+let voiceStream=null,voiceAudio=null,voiceMeter=null,voiceFrame=null,voiceLastSpeech=0;
+let voiceSpeechFrames=0,voicePlaybackEpoch=0,voiceCooldown=0,voiceMuted=false;
+const voiceSettings={silenceMs:900,minimumSpeechFrames:4,energyThreshold:0.018,echoTailMs:900};
+function voiceState(state,label){
+  $('voiceStatus').textContent=label;
+  const orb=$('voiceOrb');if(orb){orb.dataset.state=state;orb.setAttribute('aria-label',label)}
+}
+function abortRecognition(){
+  voiceEpoch++;clearTimeout(voiceTimer);
+  const old=recognition;recognition=null;
+  if(old){old.onresult=null;old.onend=null;old.onerror=null;try{old.abort()}catch(e){/* Already ended. */}}
+}
+function stopVoice(){
+  window.laraLive?.stop();
+  voiceActive=false;abortRecognition();voicePlaybackEpoch++;
+  voiceSpeaking=false;window.speechSynthesis?.cancel();
+  cancelAnimationFrame(voiceFrame);voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
+  if(voiceAudio){voiceAudio.close();voiceAudio=null}voiceMeter=null;
+  voiceState('idle','Voice ended. You can continue by typing.');
+}
+function resumeVoice(){
+  clearTimeout(voiceTimer);
+  if(!voiceActive||voiceMuted||voiceSpeaking||chatBusy||recognition)return;
+  const epoch=voiceEpoch;
+  voiceTimer=setTimeout(()=>{if(epoch===voiceEpoch&&voiceActive&&!voiceMuted&&!voiceSpeaking&&!chatBusy&&!recognition)listenOnce()},Math.max(350,voiceCooldown-performance.now()));
+}
+function monitorVoice(){
+  if(!voiceActive||!voiceMeter)return;
+  const samples=new Float32Array(voiceMeter.fftSize);voiceMeter.getFloatTimeDomainData(samples);
+  const rms=Math.sqrt(samples.reduce((n,v)=>n+v*v,0)/samples.length);
+  if(!voiceSpeaking&&!voiceMuted&&performance.now()>voiceCooldown){
+    if(rms>voiceSettings.energyThreshold){voiceSpeechFrames++;if(voiceSpeechFrames>=voiceSettings.minimumSpeechFrames)voiceLastSpeech=performance.now()}
+    else voiceSpeechFrames=0;
+  }
+  $('voiceOrb')?.style.setProperty('--level',String(Math.min(1,rms*12)));
+  voiceFrame=requestAnimationFrame(monitorVoice);
+}
+async function startVoice(){
+  if(window.laraLive?.active())return;
+  stopVoice();
+  if(await window.laraLive?.start())return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){voiceState('error','Speech recognition is unavailable in this browser. Please use text.');return}
+  stopVoice();voiceActive=true;voiceMuted=false;$('muteVoice').textContent='Mute microphone';const epoch=voiceEpoch;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(!voiceActive||epoch!==voiceEpoch){stream.getTracks().forEach(t=>t.stop());return}
+    voiceStream=stream;
+    voiceAudio=new (window.AudioContext||window.webkitAudioContext)();await voiceAudio.resume();
+    voiceMeter=voiceAudio.createAnalyser();voiceMeter.fftSize=512;
+    voiceAudio.createMediaStreamSource(stream).connect(voiceMeter);
+    $('speakReplies').checked=true;monitorVoice();listenOnce();
+  }catch(e){stopVoice();voiceState('error','Microphone unavailable or permission denied. Text chat is still available.')}
+}
+function listenOnce(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!voiceActive||voiceMuted||voiceSpeaking||chatBusy||!SR)return;
+  const r=new SR(),epoch=++voiceEpoch;recognition=r;voiceLastSpeech=0;voiceSpeechFrames=0;
+  r.lang=$('voiceLanguage').value;r.interimResults=true;r.continuous=false;
+  voiceState('listening','Browser voice · Listening…');
+  let submitted=false;
+  r.onresult=async e=>{
+    if(!voiceActive||voiceMuted||voiceSpeaking||chatBusy||epoch!==voiceEpoch||recognition!==r||submitted||performance.now()<voiceCooldown)return;
+    let finalText='',interim='';
+    for(let i=e.resultIndex||0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)finalText+=x[0].transcript+' ';else interim+=x[0].transcript+' '}
+    // Require recent sustained microphone activity. A recognizer result alone is insufficient.
+    if(!voiceLastSpeech||performance.now()-voiceLastSpeech>voiceSettings.silenceMs+3000)return;
+    $('voiceTranscript').textContent=(finalText||interim).trim();
+    if(!finalText.trim())return;
+    submitted=true;abortRecognition();voiceState('processing','Finding your next step…');
+    await sendChat(finalText.trim());resumeVoice();
+  };
+  r.onerror=e=>{if(epoch!==voiceEpoch)return;if(!['no-speech','aborted'].includes(e.error)){stopVoice();voiceState('error','Voice connection failed. Please restart voice or type your message.')}};
+  r.onend=()=>{if(epoch!==voiceEpoch)return;if(recognition===r)recognition=null;resumeVoice()};
+  try{r.start()}catch(e){stopVoice();voiceState('error','Microphone unavailable. Please restart voice.')}
+}
+function interruptVoice(){
+  if(window.laraLive?.interrupt())return;
+  voicePlaybackEpoch++;window.speechSynthesis?.cancel();voiceSpeaking=false;abortRecognition();
+  voiceCooldown=performance.now()+voiceSettings.echoTailMs;voiceLastSpeech=0;
+  voiceState('listening','Your turn. Listening resumes after the speaker stops.');resumeVoice();
+}
+function muteVoice(){if(window.laraLive?.mute())return;voiceMuted=!voiceMuted;voiceStream?.getAudioTracks?.().forEach(t=>t.enabled=!voiceMuted);voiceLastSpeech=0;voiceSpeechFrames=0;abortRecognition();$('muteVoice').textContent=voiceMuted?'Unmute microphone':'Mute microphone';voiceState(voiceMuted?'idle':'listening',voiceMuted?'Microphone muted.':'Listening…');if(!voiceMuted)resumeVoice()}
+async function clearConversation(){if(chatBusy)return;interruptVoice();setChatBusy(true);
+  try{let data=await api('/api/assistant/chat','POST',{action:'new',conversation_id:chatConversationId,revision:chatRevision});renderChat(data);$('question').value='';$('voiceTranscript').textContent=''}
+  catch(e){chatError(e.message)}finally{setChatBusy(false)}}
+function speakAssistant(text, confirmation){
+  if(window.laraLive?.active())return;
+  if(!$('speakReplies').checked||!('speechSynthesis' in window)){resumeVoice();return}
+  if(confirmation&&chatReceipt){
+    const p=confirmation.preview||{},tool=confirmation.tool;
+    const phrase=({create_hold:'confirm hold',confirm_booking:'confirm payment',cancel_booking:'confirm cancellation'})[tool];
+    const details=[];
+    if(p.facility_id)details.push('Facility '+p.facility_id);
+    if(p.parking_id)details.push('Facility '+p.parking_id);
+    if(p.slot?.slot_code)details.push('Slot '+p.slot.slot_code);
+    if(p.start_at)details.push('Arrival '+new Date(p.start_at).toLocaleString());
+    if(p.end_at)details.push('Departure '+new Date(p.end_at).toLocaleString());
+    if(p.vehicle)details.push('Vehicle '+p.vehicle);
+    if(p.pricing_note)details.push(p.pricing_note);
+    if(p.terms)details.push(p.terms);
+    if(tool==='confirm_booking'&&p.booking?.scheduled_amount!=null)details.push('Amount '+p.booking.scheduled_amount+' rupees');
+    text+=' '+details.join('. ')+(phrase?'. To approve, say '+phrase+'.':'');
+  }else if(chatPendingPayment){text+=' Say continue to payment to review the payment amount.'}
+  abortRecognition();voiceSpeaking=true;voiceLastSpeech=0;
+  const playback=++voicePlaybackEpoch;window.speechSynthesis.cancel();
+  voiceState('speaking','Browser voice · Speaking. Use Interrupt to take your turn.');
+  const spoken=String(text).replace(/\b([A-Z]{1,4})([0-9]{1,4})\b/g,(_,a,b)=>[...a,...b].map(c=>c==='0'?'zero':c).join(' '));
+  const chunks=spoken.slice(0,2200).split(/(?<=[.!?])\s+/).filter(Boolean);
+  function next(){
+    if(playback!==voicePlaybackEpoch)return;
+    if(!chunks.length){voiceSpeaking=false;voiceCooldown=performance.now()+voiceSettings.echoTailMs;voiceState('idle','Ready for your reply.');resumeVoice();return}
+    const msg=new SpeechSynthesisUtterance(chunks.shift());msg.lang=$('voiceLanguage').value;msg.rate=1;
+    const preferred=speechSynthesis.getVoices().find(v=>v.lang===msg.lang&&v.localService);
+    if(preferred)msg.voice=preferred;
+    msg.onend=next;msg.onerror=()=>{if(playback===voicePlaybackEpoch){voiceSpeaking=false;voiceCooldown=performance.now()+voiceSettings.echoTailMs;voiceState('error','Spoken reply unavailable. Your reply is shown in the conversation.');resumeVoice()}};
+    speechSynthesis.speak(msg);
+  }
+  next();
+}
+</script><script src="/parkflow-support.js" defer></script><script src="/parkflow-account.js" defer></script><script type="module" src="/static/parking-scene.js"></script><script src="/static/lara-live.js"></script>
+</body></html>

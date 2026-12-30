@@ -1,0 +1,461 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ParkFlow · Agency</title><link rel="stylesheet" href="/static/portals.css"><link rel="stylesheet" href="/static/parkflow-theme.css"><link rel="stylesheet" href="/static/workspace-light.css"><link rel="stylesheet" href="/static/product-theme.css"></head>
+<body><header><strong>◉ ParkFlow <small>FACILITY OPERATIONS</small></strong><span id="identity">Agency manager and attendant console</span></header>
+<main><section id="auth" class="panel"><h1>Agency sign in</h1><p class="muted">Manage your agency’s facilities, bookings and staff.</p><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div><button id="login">Sign in</button><button id="unassignedLogout" class="hidden">Sign out</button>
+<details><summary>Register your parking agency</summary>
+<form id="agencyApplication"><div class="grid">
+<label>Agency name<input name="name" required minlength="3" maxlength="120" autocomplete="organization"></label>
+<label>Contact name<input name="contact_name" required minlength="2" maxlength="120" autocomplete="name"></label>
+<label>Business email<input name="email" required type="email" maxlength="254" autocomplete="email"></label>
+<label>Business phone<input name="phone" required type="tel" pattern="[+0-9]{8,16}" autocomplete="tel"></label>
+<label>Business address<input name="address" required minlength="5" maxlength="250" autocomplete="street-address"></label>
+<label>City<input name="city" required minlength="2" maxlength="100" autocomplete="address-level2"></label>
+<label>Password<input name="password" required type="password" minlength="10" maxlength="256" autocomplete="new-password"></label>
+<label>Business details<textarea name="business_details" maxlength="1000"></textarea></label></div>
+<details><summary>Local service terms and privacy</summary><p>Register only an agency you represent. ParkFlow stores registration and contact details for facility operations, support, and auditing. Platform administrators can inspect them. Use accurate facility and operating information.</p></details>
+<label><input type="checkbox" required> I accept these terms and privacy information.</label>
+<button type="submit">Create agency account</button><p id="appResult" role="status"></p></form></details></section>
+<section id="facilityListing" class="panel hidden">
+<div class="section-heading"><h2>Set up a facility</h2><button type="button" class="secondary" id="listingLogout">Sign out</button></div>
+<p>Save your facility details, then configure floors, bays and operating hours before opening.</p>
+<div id="facilityDrafts"></div>
+<form id="facilityListingForm">
+<fieldset><legend>Facility and address</legend><div class="grid">
+<label>Facility name<input name="name" minlength="3" maxlength="120" required></label>
+<label>Facility type<select name="facility_type"><option>Public parking</option><option>Commercial parking</option><option>Mall parking</option><option>Office parking</option><option>Private parking</option></select></label>
+<label>Street address<input name="road" minlength="3" maxlength="120" required></label>
+<label>Area<input name="area" minlength="3" maxlength="120" required></label>
+<label>City<input name="city" minlength="3" maxlength="120" value="Hyderabad" required></label>
+<label>PIN code<input name="postal_code" inputmode="numeric" pattern="[0-9]{6}" required></label>
+<label>Facility contact<input name="contact" maxlength="120"></label>
+<label>Parking instructions<textarea name="instructions" maxlength="1000"></textarea></label></div></fieldset>
+<fieldset><legend>Map and price</legend>
+<p><a href="https://www.openstreetmap.org/#map=12/17.44/78.41" target="_blank" rel="noopener noreferrer">Choose a pin on OpenStreetMap</a> and paste its share link here, or use your device location.</p>
+<label>Map pin link<input id="mapPin" type="url" placeholder="https://www.openstreetmap.org/?mlat=…&mlon=…"></label>
+<button type="button" class="secondary" id="facilityLocation">Use device location</button>
+<input name="latitude" type="hidden"><input name="longitude" type="hidden">
+<label>Hourly price (₹)<input name="rate" type="number" min="0" max="100000" step="0.01" required></label></fieldset>
+<button type="submit">Save draft</button><button type="reset" class="secondary">Clear form</button></form><p id="facilityListingStatus" role="status"></p></section>
+<section id="workspace" class="hidden"><nav class="tabs"><button data-page="facilities">Facilities</button><button data-page="reservations">Bookings & payments</button><button data-page="access">Digital barriers</button><button data-page="operationalNotifications">Operational alerts</button><button data-page="audit">Audit</button><button id="staffTab" data-page="staff" class="hidden">Staff</button><button id="logout">Logout</button></nav>
+<section class="panel"><label for="facility">Facility</label><select id="facility"></select><button id="refresh" class="secondary">Refresh</button><button id="addFacility" class="secondary hidden">Add a facility</button><p class="muted">Facility details, bookings, and control events come from its authoritative PMS and PAC.</p><div id="publicationPanel"><p id="publicationStatus" role="status" aria-live="polite"></p><button id="submitPublication" type="button" class="hidden">Submit for publication</button></div><details id="businessProfile"><summary>Business profile</summary><label>Business name<input id="bpName" maxlength="120"></label><label>Contact name<input id="bpContact" maxlength="120"></label><label>Phone<input id="bpPhone" maxlength="24"></label><label>Address<input id="bpAddress" maxlength="300"></label><label>City<input id="bpCity" maxlength="80"></label><label>Business details<input id="bpDetails" maxlength="1000"></label><button id="saveProfile" type="button">Save profile</button></details></section>
+<section id="facilities" class="panel view"><h2>Facility & slot operations</h2><div id="agencyOutlook" class="pf-strip" aria-live="polite"></div>
+<details id="positionEditor" class="card"><summary>Map a bay on its floor and zone</summary>
+<form id="positionForm"><div class="grid"><label>Slot<select id="positionCode"></select></label><label>Column<input id="positionX" type="number" min="1" max="40" required></label><label>Row<input id="positionY" type="number" min="1" max="60" required></label></div><button>Save position</button></form></details>
+<details class="card"><summary>Space measurements and EV charger (managers)</summary>
+<p>Enter measured clear space dimensions and your required vehicle fit envelope, including clearance. These are operator-provided measurements. Existing unmeasured slots retain their category rules. Charger status is independent of parking availability.</p>
+<form id="specForm"><div class="grid"><label>Slot code<input id="specCode" required maxlength="32"></label><label>Bay length (m)<input id="specLength" type="number" step="0.01" min="0.1" max="30" required></label><label>Bay width (m)<input id="specWidth" type="number" step="0.01" min="0.1" max="10" required></label><label>Clear height (m)<input id="specHeight" type="number" step="0.01" min="0.1" max="10" required></label></div>
+<p>Allowed vehicle categories and minimum clear dimensions (metres). Unchecked categories cannot use the space.</p><div id="fitEnvelopes"></div>
+<label><input id="specHasCharger" type="checkbox">Installed EV charger (slot must have EV feature)</label><div class="grid"><label>Charger type<select id="specChargerType"><option>AC</option><option>DC</option></select></label><label>Connector<input id="specConnector" maxlength="60"></label><label>Power (kW)<input id="specPower" type="number" min="0.1" max="1000" step="0.1"></label><label>Charging price (₹/kWh)<input id="specPrice" type="number" min="0" max="10000" step="0.01"></label><label>Charger status<select id="specStatus"><option>UNKNOWN</option><option>AVAILABLE</option><option>IN_USE</option><option>OFFLINE</option></select></label></div><button>Save measurements and charger</button><button type="button" id="loadSpec">Load saved specifications</button><button type="button" id="updateChargerStatus">Update charger status only</button></form><p id="specResult" role="status"></p></details>
+<details class="card"><summary>Floors and zones (managers)</summary><p>Codes link to slot floor/zone fields. Labels can be edited without changing bookings. Only empty areas can be removed.</p><div id="structureList"></div><form id="structureForm"><div class="grid"><label>Kind<select id="structureKind"><option value="floor">Floor</option><option value="zone">Zone</option></select></label><label>Code<input id="structureCode" required pattern="[A-Za-z0-9_-]{1,40}" placeholder="B1"></label><label>Display label<input id="structureLabel" required maxlength="100" placeholder="Basement 1"></label><label>Parent floor code (zones only)<input id="structureFloor" maxlength="40"></label><label>Elevation (metres, optional)<input id="structureElevation" type="number" min="-100" max="1000" step="0.1"></label></div><button>Save floor or zone</button><button id="removeStructure" type="button">Remove empty floor or zone</button><button id="loadStructure" type="button">Refresh directory</button></form><p id="structureResult" role="status"></p></details><div id="facilityDetail" class="card"></div><div id="facilityMetrics" class="grid"></div><h3>Slots</h3><div id="slotList"></div><h3>Manage slots (managers)</h3><div class="grid"><div><label>Floor</label><input id="newSlotFloor" value="G" maxlength="40"><label>Zone</label><input id="newSlotZone" value="A" maxlength="40"><label>Slot code</label><input id="newSlot" placeholder="C21"></div><div><label>Vehicle type</label><select id="newSlotType"><option>CAR</option><option>SUV</option><option>MOTORCYCLE</option></select></div><div><label>Operational status</label><select id="newSlotStatus"><option>ACTIVE</option><option>MAINTENANCE</option><option>INACTIVE</option></select></div><div><label>Features</label><select id="newSlotFeature"><option value="">Any</option><option value="COVERED">Covered</option><option value="EV">EV charging</option><option value="ACCESSIBLE">Accessible</option></select></div></div><button id="createSlot">Add new slot</button><details class="card"><summary>Add bays in bulk</summary>
+<form id="bulkForm"><div class="grid"><label>Code prefix<input id="bulkPrefix" pattern="[A-Za-z0-9_-]{1,28}" placeholder="B1-A-" required></label><label>Number of bays<input id="bulkQuantity" type="number" min="1" max="100" value="10" required></label></div>
+<p>The batch uses the floor, zone, vehicle type and feature selected above.</p>
+<button type="submit" class="secondary">Preview batch</button><label>Review bay codes (one per line)<textarea id="bulkCodes" rows="4"></textarea></label><button type="button" id="saveBulk">Save bays</button></form></details>
+<details class="card"><summary>Operating schedule</summary><form id="scheduleForm">
+<div class="grid"><label>Opens<input id="openAt" type="time" value="07:00" required></label><label>Closes<input id="closeAt" type="time" value="22:00" required></label></div>
+<div id="operatingDays"></div><button type="submit">Save hours</button></form></details><button id="updateSlot">Update existing slot status</button><div class="grid"><div><label>Facility display name (manager only)</label><input id="newName"></div><div><label>Hourly rate (INR, manager only)</label><input type="number" id="newPrice" min="0" step="0.01"></div></div><label>Facility status</label><select id="facilityStatus"><option value="OPEN">Open</option><option value="CLOSED">Closed</option><option value="MAINTENANCE">Maintenance</option></select><button id="updateStatus">Set facility status</button><button id="saveFacility">Update facility</button></section>
+<section id="reservations" class="panel view hidden"><h2>Reservations & payments</h2><label for="bookingFilter">Filter this page by booking code or vehicle plate</label><input id="bookingFilter" type="search"><div id="bookingList"></div><div id="bookingPagination" class="pf-strip" aria-live="polite"></div><h3>Facility payments (sandbox)</h3><div id="paymentList"></div><button id="exportOperations" class="hidden">Download monthly operations CSV</button></section>
+<section id="access" class="panel view hidden"><h2>Digital barrier and reconciliation</h2><p class="muted">These are simulated controller states, not evidence of physical hardware movement. Recovery requires a manager, a reason, and an authenticated PAC close acknowledgement.</p><h3>Simulated live barrier states</h3><div id="barrierStates"></div><h3>Booking credential scanner</h3><p class="muted">Scan a ParkFlow QR or paste the credential. Verify it first, then compare the vehicle plate at the gate and approve the selected entry or exit. A verification alone never opens a gate.</p><label for="agencyQr">QR credential</label><textarea id="agencyQr" rows="2" autocomplete="off" placeholder="Paste a customer-issued QR credential"></textarea><div class="grid"><div><label for="agencyObservedPlate">Observed plate (required for access)</label><input id="agencyObservedPlate" placeholder="TS09AB1234" maxlength="24" autocomplete="off"></div><div><label for="qrDirection">Operation</label><select id="qrDirection"><option>ENTRY</option><option>EXIT</option></select></div><div><label for="qrGate">Assigned gate</label><select id="qrGate"></select></div></div><button id="validateQr">Validate credential (read-only)</button><button id="scanCamera">Scan QR with camera</button><button id="stopCamera">Stop camera</button><button id="submitQr" disabled>Request simulated QR access</button><video id="camera" autoplay playsinline muted style="display:none;max-width:100%;height:200px"></video><p id="qrResult" role="status" aria-live="polite"></p><h3>Verified manual entry/exit</h3><div class="grid"><div><label>Reservation ID</label><input id="agencyReservation" placeholder="Reservation ID"></div><div><label>Direction</label><select id="agencyDirection"><option>ENTRY</option><option>EXIT</option></select></div><div><label>Verification method</label><select id="agencyVerification"><option>BOOKING_DETAILS</option><option>GOVERNMENT_ID</option><option>PHONE_OTP</option><option>STAFF_SUPERVISOR</option></select></div><div><label>Verification reference</label><input id="agencyReference"></div></div><label>Audited reason</label><input id="agencyAccessReason" placeholder="Verified customer at facility gate"><button id="manualAccess">Request PMS/PAC-validated access</button><div id="gateCommands"></div><label>Gate to recover</label><select id="gate"></select><label>Reason for recovery</label><textarea id="recoveryReason" rows="2" placeholder="Describe the verified state and the recovery reason"></textarea><button id="recover">Request audited gate recovery</button><h3>Occupancy observations</h3><pre id="observations"></pre></section>
+<section id="staff" class="panel view hidden"><h2>Agency staff</h2>
+<p class="muted">Managers can add attendants to this agency and revoke their access. Other managers cannot be changed here.</p>
+<form id="createAttendant"><div class="grid"><div><label for="staffEmail">Attendant email</label><input id="staffEmail" type="email" required maxlength="254"></div><div><label for="staffPassword">Initial password</label><input id="staffPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></div></div><button type="submit">Add attendant</button></form>
+<div id="staffList"></div><form id="revokeAttendant"><label for="revokeStaffMember">Attendant to revoke</label><select id="revokeStaffMember" required></select><label for="staffRevokeReason">Audit reason</label><input id="staffRevokeReason" required minlength="8" maxlength="500"><button type="submit">Revoke attendant access</button></form>
+<p id="staffStatus" role="status" aria-live="polite"></p></section>
+<section id="operationalNotifications" class="panel view hidden"><h2>Facility operational alerts</h2><p class="muted">Alerts come from this facility’s parking system. Acknowledging an alert marks it read for you only; it does not resolve the underlying issue.</p><button id="refreshOperationalNotifications">Refresh alerts</button><p id="operationalNotificationsStatus" role="status" aria-live="polite"></p><div id="operationalNotificationList"></div></section>
+<section id="audit" class="panel view hidden"><h2>Facility PMS audit</h2><div id="auditLog"></div></section>
+</section><p id="toast" role="status" aria-live="polite"></p></main>
+<script src="/static/qr-decoder.js"></script>
+<script>
+const $=id=>document.getElementById(id);let csrf='',who=null,facilityData=null,facilityRoles=new Map(),applicationRef='',reservationPage=1;const reservationPageSize=50;
+function showSkeletons(host,count=3){if(!host)return;host.replaceChildren(...Array.from({length:count},()=>{const item=document.createElement('div');item.className='pf-skeleton pf-skeleton-card';item.setAttribute('aria-hidden','true');return item}))}
+function alertText(x,bad=false){$('toast').textContent=typeof x==='string'?x:JSON.stringify(x,null,2);$('toast').className=bad?'error':''}
+async function api(path,method='GET',payload){if(method!=='GET'&&!csrf&&!['/api/login','/api/register'].includes(path)){csrf=(await api('/api/csrf')).csrf_token}let r=await fetch(path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF-Token':csrf}:{})},body:payload===undefined?undefined:JSON.stringify(payload)});let out=await r.json().catch(()=>({detail:'Malformed service response'}));if(!r.ok)throw Error(typeof out.detail==='string'?out.detail:JSON.stringify(out.detail));return out}
+function show(page){document.querySelectorAll('nav [data-page]').forEach(button=>button.setAttribute('aria-current',button.dataset.page===page?'page':'false'));if(page!=='access'){stopCamera();clearCredential()}document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(page).classList.remove('hidden');if(page==='audit')loadAudit();if(page==='staff')loadStaff();if(page==='operationalNotifications')loadOperationalNotifications()}
+async function loadPublication(){const pid=$('facility').value,text=$('publicationStatus'),button=$('submitPublication');button.classList.add('hidden');text.textContent='';if(!pid)return;try{const p=await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/publication');if(pid!==$('facility').value)return;const labels={DRAFT:'Private draft. Customers cannot see this facility yet.',PENDING_REVIEW:'Waiting for administrator review.',APPROVED:'Published. Customers can find this facility.',REJECTED:'Not approved.'};let message=labels[p.state]||p.state;if(p.suspended)message='Suspended by the platform: '+(p.suspension_reason||'');else if(p.state==='REJECTED')message+=' '+(p.decision_reason||'');if(p.missing&&p.missing.length)message+=' Before submitting: '+p.missing.join(' ');text.textContent='Publication · '+message;const canSubmit=['DRAFT','REJECTED'].includes(p.state)&&!p.suspended&&facilityRoles.get(pid)==='manager';button.classList.toggle('hidden',!canSubmit);button.disabled=Boolean(p.missing&&p.missing.length)}catch(e){text.textContent='Publication status unavailable: '+e.message}}
+async function submitPublication(){try{await api('/api/agency/facilities/'+encodeURIComponent($('facility').value)+'/publication/submit','POST');alertText('Submitted for administrator review.');await loadPublication()}catch(e){alertText(e.message,true)}}
+const profileFields={bpName:'name',bpContact:'contact_name',bpPhone:'phone',bpAddress:'address',bpCity:'city',bpDetails:'business_details'};
+async function loadProfile(){if(!$('businessProfile').open)return;try{const p=await api('/api/agency/profile');for(const [id,key] of Object.entries(profileFields))$(id).value=p[key]||''}catch(e){alertText(e.message,true)}}
+async function saveProfile(){try{await api('/api/agency/profile','PATCH',Object.fromEntries(Object.entries(profileFields).map(([id,key])=>[key,$(id).value])));alertText('Business profile saved.')}catch(e){alertText(e.message,true)}}
+function row(cols){const tr=document.createElement('tr');for(const c of cols){const td=document.createElement('td');td.textContent=String(c??'');tr.append(td)}return tr}
+function table(head,items){let t=document.createElement('table'),h=document.createElement('tr');for(let name of head){let th=document.createElement('th');th.textContent=name;h.append(th)}t.append(h,...items.map(row));return t}
+async function login(){try{let r=await api('/api/login','POST',{email:$('email').value,password:$('password').value});csrf=r.csrf_token;who=await api('/api/me');if(who.role!=='agency')throw Error('Only agency staff may use this application');await boot()}catch(e){alertText(e.message,true)}}
+let editingDraft=null;
+const listingForm=$('facilityListingForm');
+const listingStatus=message=>{$('facilityListingStatus').textContent=message};
+async function showDrafts(data){
+  $('facilityListing').classList.remove('hidden');
+  $('auth').classList.add('hidden');
+  $('facilityDrafts').replaceChildren();
+  for(const draft of data.drafts.filter(item=>!item.parking_id)){
+    const row=document.createElement('div'), title=document.createElement('strong');
+    title.textContent=draft.name+' · '+draft.area;
+    const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit draft';
+    edit.onclick=()=>{
+      editingDraft=draft.id;
+      $('mapPin').value='';
+      for(const [key,value] of Object.entries({...draft,...JSON.parse(draft.details)})){
+        if(listingForm.elements.namedItem(key))listingForm.elements.namedItem(key).value=value;
+      }
+      listingStatus('Editing '+draft.name);
+    };
+    const setup=document.createElement('button');setup.type='button';setup.textContent='Set up this facility';
+    setup.onclick=async()=>{
+      setup.disabled=true;
+      try{
+        const ready=await api('/api/agency/facility-drafts/'+draft.id+'/configure','POST');
+        listingStatus('Preparing '+draft.name+' for setup. This may take a minute.');
+        for(let attempt=0;attempt<90;attempt++){
+          await new Promise(resolve=>setTimeout(resolve,2000));
+          const result=await api('/api/agency/facilities').catch(()=>null);
+          if(result?.facilities.some(item=>item.parking_id===ready.parking_id&&!item.unavailable)){
+            await boot();$('facility').value=ready.parking_id;await refresh();return;
+          }
+        }
+        listingStatus('Setup is saved. Refresh once the local parking services are available.');
+      }catch(error){listingStatus(error.message)}
+      finally{setup.disabled=false}
+    };
+    row.className='draft-row';row.append(title,edit,setup);$('facilityDrafts').append(row);
+  }
+}
+listingForm.onreset=()=>{editingDraft=null;listingStatus('')};
+$('facilityLocation').onclick=()=>{
+  if(!navigator.geolocation){listingStatus('Device location is unavailable. Use a map pin link.');return}
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+    $('mapPin').value='';
+    listingForm.elements.latitude.value=coords.latitude;
+    listingForm.elements.longitude.value=coords.longitude;
+    listingStatus('Device location selected.');
+  },()=>listingStatus('Device location could not be read. Use a map pin link.'));
+};
+listingForm.onsubmit=async event=>{
+  event.preventDefault();
+  try{
+    const fields=Object.fromEntries(new FormData(listingForm));
+    if($('mapPin').value){
+      const pin=new URL($('mapPin').value);
+      if(pin.hostname!=='www.openstreetmap.org'||!pin.searchParams.has('mlat')||!pin.searchParams.has('mlon')){
+        throw Error('Paste an OpenStreetMap share link with “Include marker” selected.');
+      }
+      fields.latitude=pin.searchParams.get('mlat');fields.longitude=pin.searchParams.get('mlon');
+    }
+    if(!fields.latitude||!fields.longitude)throw Error('Select the facility location before saving.');
+    for(const key of ['latitude','longitude','rate'])fields[key]=Number(fields[key]);
+    await api('/api/agency/facility-drafts'+(editingDraft?'?draft_id='+editingDraft:''),'POST',fields);
+    listingForm.reset();await showDrafts(await api('/api/agency/facility-drafts'));
+    listingStatus('Draft saved. Select Set up this facility to continue.');
+  }catch(error){listingStatus(error.message)}
+};
+$('listingLogout').onclick=logout;
+$('addFacility').onclick=async()=>{
+  try{const data=await api('/api/agency/facility-drafts');await showDrafts(data);$('facilityListing').scrollIntoView()}
+  catch(error){alertText(error.message,true)}
+};
+async function boot(){
+  who=await api('/api/me');
+  if(who.role!=='agency')throw Error('Agency staff role required');
+  csrf=(await api('/api/csrf')).csrf_token;
+  const [result,drafts]=await Promise.all([api('/api/agency/facilities').catch(()=>null),api('/api/agency/facility-drafts').catch(()=>null)]);
+  const items=(result?.facilities||[]).filter(x=>!x.unavailable);
+  if(!items.length){
+    if(drafts){await showDrafts(drafts);return}
+    throw Error('No facility is available for this account.');
+  }
+  facilityRoles=new Map(items.map(x=>[x.parking_id,x.role]));
+  $('addFacility').classList.toggle('hidden',!drafts);
+  $('facilityListing').classList.add('hidden');$('facility').replaceChildren();
+  for(const item of items)$('facility').append(new Option(item.facility.name,item.parking_id));
+  $('identity').textContent=who.email;$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');
+  await refresh();
+}
+
+function analyticsCards(panel,data){
+  panel.replaceChildren();
+  function card(label,value,detail){
+    const tile=document.createElement('div');tile.className='pf-kpi';
+    const caption=document.createElement('span'),number=document.createElement('strong'),hint=document.createElement('small');
+    caption.textContent=label;number.textContent=value;hint.textContent=detail;tile.append(caption,number,hint);panel.append(tile);
+  }
+  if(!data.capacity){panel.textContent='No recent session counts available.';return}
+  card('PMS · now',data.occupied+' / '+data.capacity,data.utilization+'% occupied by active sessions');
+  const o=data.forecasts?.occupancy,q=data.queue,d=data.forecasts?.demand;
+  if(o){
+    card('Outlook · +30 min',o.value.toFixed(1)+'%', 'About '+Math.round(data.capacity*(1-o.value/100))+' empty spaces before holds and bookings. '+o.source+' · '+o.warning);
+  }else card('Outlook · +30 min','Unavailable',data.status.occupancy==='insufficient_history'?'Needs 30 minutes of stable inventory.':'Model unavailable.');
+  card('Entry wait · analytical',q?(q.wait_minutes===null?'Overloaded':q.wait_minutes.toFixed(1)+' min'):'Unavailable',q?'From last hour admissions and configured lane rates.':'Needs an hour of data and configured gate rates.');
+  if(panel.id==='agencyOutlook'){
+    card('Daily entries',d?Math.round(d.value):'Unavailable',d?d.source+' · '+d.warning:'Needs seven complete local days.');
+    card('Recent admissions',data.last_hour??'—','Last 60 minutes · observed');
+    const history=document.createElement('div');history.className='pf-kpi';history.textContent='Previous 7 days · entries';
+    const bars=document.createElement('div');bars.className='pf-spark';
+    for(const n of data.daily){
+      const bar=document.createElement('span');bar.textContent=n??'–';bar.style.height=(24+44*(n||0)/Math.max(1,...data.daily))+'px';bars.append(bar)
+    }
+    history.append(bars);panel.append(history)
+  }
+}
+
+async function agencyInsights(pid){
+ const host=$('agencyOutlook');host.textContent='Checking facility history…';
+ try{const r=await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/analytics');
+ if(pid===$('facility').value)analyticsCards(host,r)}
+ catch(e){if(pid===$('facility').value)host.textContent='Outlook unavailable.'}
+}
+$('positionForm').onsubmit=async function(e){
+ e.preventDefault();
+ const pid=$('facility').value;
+ try{await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/position','PUT',{slot_code:$('positionCode').value,column:Number($('positionX').value),row:Number($('positionY').value)});await refresh();alertText('Position saved.')}
+ catch(error){alertText(error.message,true)}
+};
+async function refresh(){try{let pid=$('facility').value;let manager=facilityRoles.get(pid)==='manager';$('exportOperations').classList.toggle('hidden',!manager);$('staffTab').classList.toggle('hidden',!manager);if(!manager&&!$('staff').classList.contains('hidden'))show('facilities');showSkeletons($('facilityMetrics'),3);showSkeletons($('slotList'),3);showSkeletons($('bookingList'),2);showSkeletons($('paymentList'),2);facilityData=await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/dashboard?reservation_page='+reservationPage+'&reservation_page_size='+reservationPageSize);if(pid!==$('facility').value)return;
+ agencyInsights(pid);loadPublication();$('positionEditor').classList.toggle('hidden',!manager);
+ $('positionCode').replaceChildren(...facilityData.slots.slots.map(s=>new Option([s.floor,s.zone,s.slot_code,s.position?'('+s.position.column+', '+s.position.row+')':''].join(' · '),s.slot_code)));
+ let f=facilityData.facility; $('facilityDetail').textContent=[f.name,f.address,f.status,'₹'+f.base_price_per_hour+' per hour'].filter(Boolean).join(' · '); $('facilityMetrics').replaceChildren();for(const [label,value] of [['Active bays',facilityData.metrics?.slot_operational_statuses?.ACTIVE],['Active sessions',facilityData.metrics?.sessions_by_status?.ACTIVE],['Open alerts',facilityData.metrics?.open_alerts]]){
+     let card=document.createElement('div');card.className='card';card.textContent=label+' · '+(value??0);$('facilityMetrics').append(card);
+   }let slots=facilityData.slots.slots||[];$('slotList').replaceChildren();$('slotList').append(table(['Slot','Type','Status','Features'],slots.map(x=>[x.slot_code,x.supported_vehicle_types||x.vehicle_type,x.operational_status,(x.features||[]).join(', ')])));renderBookingRegister();$('paymentList').replaceChildren(table(['Purpose','Amount','Status','Date'],(facilityData.payments?.payments||[]).map(p=>[p.purpose,'₹'+p.amount,p.status,new Date(p.created_at).toLocaleString()])));await loadGates();alertText('Facility data refreshed from PMS')}catch(e){for(const id of ['facilityMetrics','slotList','bookingList','paymentList'])$(id).replaceChildren();alertText(e.message,true)}}
+function renderBookingRegister(){
+  const filter=$('bookingFilter').value.trim().toLowerCase();
+  const rows=(facilityData?.reservations?.reservations||[]).filter(row=>
+    [row.reservation_code,row.reservation_id,row.vehicle_plate].some(value=>String(value||'').toLowerCase().includes(filter)));
+  const area=$('bookingList');
+  if(!rows.length){area.textContent='No matching bookings.';return}
+  area.replaceChildren(table(['Booking','Vehicle','Slot','Status','Arrival','Departure','Payment'],
+    rows.map(row=>[row.reservation_code||row.reservation_id,row.vehicle_plate||'—',row.slot_code,row.status,
+      row.start_at?new Date(row.start_at).toLocaleString():'—',
+      row.end_at?new Date(row.end_at).toLocaleString():'—',row.payment_status||'—'])));
+  const pager=$('bookingPagination');pager.replaceChildren();
+  const meta=facilityData?.reservations?.pagination;
+  if(meta){
+    const label=document.createElement('span');label.textContent=`Page ${meta.page} of ${Math.max(1,meta.total_pages)} · ${meta.total_items} bookings`;pager.append(label);
+    const previous=document.createElement('button');previous.type='button';previous.className='secondary';previous.textContent='Previous';previous.disabled=!meta.has_previous;previous.onclick=()=>{reservationPage=Math.max(1,reservationPage-1);refresh()};pager.append(previous);
+    const next=document.createElement('button');next.type='button';next.className='secondary';next.textContent='Next';next.disabled=!meta.has_next;next.onclick=()=>{reservationPage+=1;refresh()};pager.append(next);
+  }
+}
+let bookingFilterTimer=null;
+$('bookingFilter').addEventListener('input',()=>{clearTimeout(bookingFilterTimer);bookingFilterTimer=setTimeout(renderBookingRegister,180)});
+let operationalLoad=0;
+async function loadOperationalNotifications(){
+  const request=++operationalLoad,pid=$('facility').value;
+  const list=$('operationalNotificationList'),status=$('operationalNotificationsStatus');
+  list.replaceChildren();status.textContent='Loading alerts…';
+  if(!pid){status.textContent='Select an assigned facility first.';return}
+  const path='/api/agency/facilities/'+encodeURIComponent(pid)+'/notifications';
+  try{
+    const result=await api(path);
+    if(request!==operationalLoad||pid!==$('facility').value)return;
+    const records=result.notifications.map(item=>{
+      const card=document.createElement('article');card.className='card';
+      const heading=document.createElement('h3');heading.textContent=item.event_type.replaceAll('_',' ');
+      const message=document.createElement('p');message.textContent=item.message;
+      const metadata=document.createElement('p');metadata.textContent=item.status+' · '+new Date(item.created_at).toLocaleString();
+      const state=document.createElement('span');state.textContent=item.read?'Read':'Unread';
+      card.append(heading,metadata,message,state);
+      if(!item.read){
+        const mark=document.createElement('button');mark.type='button';mark.textContent='Mark as read';
+        mark.onclick=async()=>{mark.disabled=true;try{
+          await api(path+'/'+encodeURIComponent(item.id)+'/read','POST');
+          state.textContent='Read';mark.remove();
+        }catch(e){if(request===operationalLoad)status.textContent=e.message;mark.disabled=false}};
+        card.append(mark);
+      }
+      return card;
+    });
+    list.replaceChildren(...records);status.textContent=records.length?'':'No operational alerts for this facility.';
+  }catch(e){if(request===operationalLoad&&pid===$('facility').value)status.textContent=e.message}
+}
+$('refreshOperationalNotifications').onclick=loadOperationalNotifications;
+$('facility').addEventListener('change',()=>{
+  if(!$('operationalNotifications').classList.contains('hidden'))loadOperationalNotifications();
+});
+async function saveFacility(){try{let data={};if($('newName').value)data.name=$('newName').value;if($('newPrice').value)data.base_price_per_hour=Number($('newPrice').value);if(!Object.keys(data).length)throw Error('Enter a name or price');let r=await api('/api/agency/facilities/'+encodeURIComponent($('facility').value),'PATCH',data);alertText(r);await refresh()}catch(e){alertText(e.message,true)}}
+async function loadGates(){let pid=$('facility').value;try{let r=await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/reconciliation');let barriers=await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/barriers');$('barrierStates').replaceChildren(table(['Gate','Direction','State'],(barriers.barriers||[]).map(g=>[g.gate_id,g.direction,g.state])));$('gateCommands').replaceChildren();$('gateCommands').append(table(['Command','Gate','State','Last update'],r.commands.map(x=>[x.command_id,x.gate_id,x.state,new Date(x.updated_at*1000).toLocaleString()])));$('observations').textContent=JSON.stringify(r.observations,null,2);$('gate').replaceChildren();if(pid!==$('facility').value)return;gateRoutes=r.gate_routes||[];for(let g of gateRoutes)$('gate').append(new Option(g.gate_id,g.gate_id));renderQrGates()}catch(e){alertText(e.message,true)}}
+async function recover(){try{if(!confirm('Request audited simulated controller close?'))return;let pid=$('facility').value,g=$('gate').value;let result=await api('/api/agency/facilities/'+encodeURIComponent(pid)+'/gates/'+encodeURIComponent(g)+'/recover','POST',{reason:$('recoveryReason').value});alertText(result);await loadGates()}catch(e){alertText(e.message,true)}}
+const weekdayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+for(const [index,name] of weekdayNames.entries()){
+  const label=document.createElement('label'), input=document.createElement('input');
+  input.type='checkbox';input.value=index;input.checked=true;label.append(input,' '+name);
+  $('operatingDays').append(label);
+}
+$('scheduleForm').onsubmit=async event=>{
+  event.preventDefault();
+  try{
+    if($('openAt').value >= $('closeAt').value)throw Error('Closing time must be after opening time.');
+    const operating_hours=Object.fromEntries([...$('operatingDays').querySelectorAll('input:checked')].map(day=>[day.value,{open:$('openAt').value,close:$('closeAt').value}]));
+    if(!Object.keys(operating_hours).length)throw Error('Choose at least one operating day.');
+    await api(facilityPath($('facility').value),'PATCH',{operating_hours});
+    await refresh();alertText('Operating schedule saved.');
+  }catch(error){alertText(error.message,true)}
+};
+$('bulkForm').onsubmit=event=>{
+  event.preventDefault();
+  $('bulkCodes').value=Array.from({length:Number($('bulkQuantity').value)},(_,index)=>$('bulkPrefix').value+String(index+1).padStart(2,'0')).join('\n');
+};
+$('saveBulk').onclick=async()=>{
+  try{
+    const codes=$('bulkCodes').value.split(/\n/).map(code=>code.trim()).filter(Boolean);
+    if(!codes.length)throw Error('Preview a batch before saving.');
+    const common={floor:$('newSlotFloor').value,zone:$('newSlotZone').value,vehicle_type:$('newSlotType').value,
+      operational_status:$('newSlotStatus').value,features:$('newSlotFeature').value?[$('newSlotFeature').value]:[]};
+    const result=await api(facilityPath($('facility').value)+'/slots/bulk','POST',codes.map(slot_code=>({...common,slot_code})));
+    $('bulkCodes').value='';await refresh();alertText(result.slots.length+' bays saved.');
+  }catch(error){alertText(error.message,true)}
+};
+async function createSlot(){try{let data={slot_code:$('newSlot').value,floor:$('newSlotFloor').value,zone:$('newSlotZone').value,vehicle_type:$('newSlotType').value,operational_status:$('newSlotStatus').value,features:$('newSlotFeature').value?[$('newSlotFeature').value]:[]};let r=await api('/api/agency/facilities/'+$('facility').value+'/slots','POST',data);alertText(r);await refresh()}catch(e){alertText(e.message,true)}}
+async function updateSlot(){try{let code=$('newSlot').value.trim();if(!code)throw Error('Enter existing slot code');let r=await api('/api/agency/facilities/'+$('facility').value+'/slots/'+encodeURIComponent(code),'PATCH',{operational_status:$('newSlotStatus').value,floor:$('newSlotFloor').value,zone:$('newSlotZone').value});alertText(r);await refresh()}catch(e){alertText(e.message,true)}}
+async function updateFacilityStatus(){try{let pid=$('facility').value;let r=await api('/api/agency/facilities/'+pid,'PATCH',{status:$('facilityStatus').value});alertText(r);await refresh()}catch(e){alertText(e.message,true)}}
+let cameraStream=null,cameraFrame=null,cameraRun=0,gateRoutes=[],checked=null,checkRun=0,submitting=false;
+function setQrText(text,bad=false){$('qrResult').textContent=text;$('qrResult').className=bad?'error':''}
+function invalidateCredential(){checkRun++;checked=null;$('submitQr').disabled=true;setQrText('')}
+function clearCredential(){invalidateCredential();$('agencyQr').value='';$('agencyObservedPlate').value=''}
+function updateQrButton(){let plate=$('agencyObservedPlate').value.trim();$('submitQr').disabled=submitting||!checked||!$('qrGate').value||plate.length<4}
+function gatesFor(direction){return gateRoutes.filter(g=>g.direction===direction)}
+function renderQrGates(){let current=$('qrGate').value;let gates=gatesFor($('qrDirection').value);$('qrGate').replaceChildren(...gates.map(g=>new Option(g.gate_id,g.gate_id)));if(gates.some(g=>g.gate_id===current))$('qrGate').value=current;updateQrButton()}
+function facilityPath(pid){return '/api/agency/facilities/'+encodeURIComponent(pid)}
+async function validateCredential(){
+    invalidateCredential();let seq=checkRun,pid=$('facility').value,token=$('agencyQr').value.trim(),plate=$('agencyObservedPlate').value.trim();
+    if(token.length<20||token.length>256){setQrText('Scan or paste a valid ParkFlow QR credential.',true);return}
+    try{
+        let r=await api(facilityPath(pid)+'/credential-check','POST',{qr_token:token,observed_plate:plate||null});
+        if(seq!==checkRun||pid!==$('facility').value)return;
+        checked={pid,token,plate,reservation:r.reservation_id};
+        $('agencyReservation').value=r.reservation_id;
+        setQrText('Recognized: booking '+r.reservation_id+' · slot '+(r.slot_code||'not listed')+' · '+r.reservation_status+'. No gate commanded.');
+        updateQrButton();
+    }catch(e){if(seq===checkRun)setQrText(e.message,true)}
+}
+function stopCamera(){
+    ++cameraRun;
+    if(cameraFrame!==null)cancelAnimationFrame(cameraFrame);
+    cameraFrame=null;
+    if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+    cameraStream=null;$('camera').srcObject=null;$('camera').style.display='none';
+}
+async function scanCamera(){
+    stopCamera();invalidateCredential();$('agencyQr').value='';let run=cameraRun;
+    try{
+        if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera is not available here. Paste the credential or use verified manual access.');
+        let detector=null;
+        if(window.BarcodeDetector){
+            try{detector=new window.BarcodeDetector({formats:['qr_code']})}catch{}
+        }
+        let fallback=typeof window.jsQR==='function';
+        if(!detector&&!fallback)throw Error('QR camera decoding is not available here. Paste the credential or use verified manual access.');
+        let incoming=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+        if(run!==cameraRun){incoming.getTracks().forEach(t=>t.stop());return}
+        cameraStream=incoming;let video=$('camera');video.srcObject=cameraStream;video.style.display='block';
+        let canvas=fallback?document.createElement('canvas'):null,ctx=canvas?.getContext('2d',{willReadFrequently:true});
+        let last=0,expires=performance.now()+60000;
+        setQrText('Hold the booking QR in view.');
+        let scan=async(now)=>{
+            if(run!==cameraRun)return;
+            if(now>=expires){stopCamera();setQrText('Camera stopped after 60 seconds without a QR. Try again or paste the credential.',true);return}
+            if(video.readyState>=2&&now-last>=160){
+                last=now;let token=null;
+                if(detector){try{let codes=await detector.detect(video);token=codes[0]?.rawValue}catch{detector=null}}
+                if(run!==cameraRun)return;
+                if(!token&&ctx&&video.videoWidth&&video.videoHeight){
+                    let scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight));
+                    let width=Math.max(1,Math.round(video.videoWidth*scale)),height=Math.max(1,Math.round(video.videoHeight*scale));
+                    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+                    try{ctx.drawImage(video,0,0,width,height);let frame=ctx.getImageData(0,0,width,height);
+                        token=window.jsQR(frame.data,width,height,{inversionAttempts:'attemptBoth'})?.data;
+                    }catch{stopCamera();setQrText('Could not read camera frames. Paste the credential instead.',true);return}
+                }
+                if(typeof token==='string'&&token.length>=20&&token.length<=256){
+                    stopCamera();$('agencyQr').value=token;await validateCredential();return;
+                }
+                if(!detector&&!ctx){stopCamera();setQrText('QR decoding failed in this browser. Paste the credential instead.',true);return}
+            }
+            if(run===cameraRun)cameraFrame=requestAnimationFrame(scan);
+        };
+        cameraFrame=requestAnimationFrame(scan);
+    }catch(e){if(run===cameraRun){stopCamera();setQrText('Camera unavailable: '+e.message,true)}}
+}
+async function submitScannedAccess(){
+    let pid=$('facility').value,token=$('agencyQr').value.trim(),plate=$('agencyObservedPlate').value.trim(),direction=$('qrDirection').value,gate=$('qrGate').value;
+    if(submitting||!checked||checked.pid!==pid||checked.token!==token||checked.plate!==plate||!plate||!gate)return;
+    if(!confirm('Request '+direction.toLowerCase()+' for booking '+checked.reservation+' at '+gate+'? The barrier is simulated.'))return;
+    submitting=true;let submittedCheck=checkRun;updateQrButton();
+    try{
+        let r=await api(facilityPath(pid)+'/scanned-access','POST',{qr_token:token,observed_plate:plate,gate_id:gate,direction});
+        if(submittedCheck===checkRun){
+            clearCredential();
+            setQrText(r.pac_acknowledged?('Simulated '+direction.toLowerCase()+' acknowledged by PMS and PAC. '+(r.session_status||'')):'No new gate operation was acknowledged. Review the current PMS session.',!r.pac_acknowledged);
+            await loadGates();
+        }
+    }catch(e){
+        if(submittedCheck===checkRun){invalidateCredential();setQrText(e.message,true)}
+    }finally{submitting=false;updateQrButton()}
+}
+async function manualAccess(){try{let pid=$('facility').value;let direction=$('agencyDirection').value;let available=gatesFor(direction);let gate=available.find(g=>g.gate_id===$('gate').value)?.gate_id||available[0]?.gate_id;if(!gate)throw Error('No assigned gate for this direction');let body={reservation_id:$('agencyReservation').value,observed_plate:$('agencyObservedPlate').value,gate_id:gate,direction,verification_method:$('agencyVerification').value,verification_reference:$('agencyReference').value,reason:$('agencyAccessReason').value};if(!confirm('Submit audited, policy-checked '+direction+' via PMS and PAC simulator?'))return;let r=await api(facilityPath(pid)+'/verified-manual-access','POST',body);alertText(r);await loadGates()}catch(e){alertText(e.message,true)}}
+async function loadAudit(){try{
+ const data=await api(facilityPath($('facility').value)+'/audit');
+ $('auditLog').replaceChildren(table(['Event','Actor','Time'],(data.logs||[]).map(entry=>[
+   entry.event_type.replaceAll('_',' '),entry.actor_type,new Date(entry.created_at).toLocaleString()
+ ])));
+}catch(e){alertText(e.message,true)}}
+async function applicationRequest(path,options={}){
+    let response=await fetch(path,{credentials:'same-origin',...options});
+    let data=await response.json().catch(()=>({detail:'Service returned an invalid response'}));
+    if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Check the application fields and try again.');
+    return data;
+}
+async function applyForAgency(event){
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+  const data={...Object.fromEntries(new FormData(form)),accepted_terms:true};
+  button.disabled=true;
+  try{
+    await applicationRequest('/api/agency/self-registration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    $('email').value=data.email;$('password').value=data.password;form.reset();
+    await login();$('password').value='';
+  }catch(error){$('appResult').textContent=error.message}
+  finally{button.disabled=false}
+}
+async function exportOperations(){
+    let pid=$('facility').value;
+    if(facilityRoles.get(pid)!=='manager')return;
+    try{
+        let r=await fetch(facilityPath(pid)+'/reports/operations?group=month&format=csv',{credentials:'same-origin'});
+        if(!r.ok){let data=await r.json().catch(()=>({}));throw Error(typeof data.detail==='string'?data.detail:'Unable to download the operations report.')}
+        let url=URL.createObjectURL(await r.blob());let a=document.createElement('a');
+        a.href=url;a.download='parkflow-'+pid+'-monthly-operations.csv';document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){alertText(e.message,true)}
+}
+async function loadStaff(){
+    let pid=$('facility').value;
+    $('staffList').replaceChildren();$('revokeStaffMember').replaceChildren(new Option('Select an attendant',''));
+    if(facilityRoles.get(pid)!=='manager')return;
+    try{
+        let data=await api(facilityPath(pid)+'/staff');
+        if(pid!==$('facility').value)return;
+        $('staffList').append(table(['Email','Agency role','Access'],data.staff.map(x=>[x.email,x.role,x.status])));
+        for(let member of data.staff.filter(x=>x.role==='attendant'&&x.status==='ACTIVE')){
+            $('revokeStaffMember').append(new Option(member.email,member.user_id));
+        }
+    }catch(e){if(pid===$('facility').value)$('staffStatus').textContent=e.message}
+}
+async function createAttendant(event){
+    event.preventDefault();let pid=$('facility').value;let button=event.currentTarget.querySelector('button');
+    if(button.disabled||facilityRoles.get(pid)!=='manager')return;
+    button.disabled=true;
+    try{
+        let result=await api(facilityPath(pid)+'/staff','POST',{email:$('staffEmail').value,password:$('staffPassword').value});
+        $('staffPassword').value='';
+        if(pid===$('facility').value){$('staffEmail').value='';$('staffStatus').textContent='Attendant added: '+result.email;await loadStaff()}
+    }catch(e){if(pid===$('facility').value)$('staffStatus').textContent=e.message}
+    finally{button.disabled=false}
+}
+async function revokeAttendant(event){
+    event.preventDefault();let pid=$('facility').value,id=$('revokeStaffMember').value;let button=event.currentTarget.querySelector('button');
+    if(button.disabled||!id||facilityRoles.get(pid)!=='manager')return;
+    if(!confirm('Revoke this attendant’s access to the selected agency?'))return;
+    button.disabled=true;
+    try{
+        await api(facilityPath(pid)+'/staff/'+encodeURIComponent(id)+'/revoke','POST',{reason:$('staffRevokeReason').value});
+        if(pid===$('facility').value){$('staffRevokeReason').value='';$('staffStatus').textContent='Attendant access revoked.';await loadStaff()}
+    }catch(e){if(pid===$('facility').value)$('staffStatus').textContent=e.message}
+    finally{button.disabled=false}
+}
+async function logout(){stopCamera();clearCredential();try{await api('/api/logout','POST');location.reload()}catch(e){alertText(e.message,true)}}
+$('businessProfile').ontoggle=loadProfile;$('saveProfile').onclick=saveProfile;$('submitPublication').onclick=submitPublication;$('login').onclick=login;$('logout').onclick=logout;$('agencyApplication').onsubmit=applyForAgency;$('exportOperations').onclick=exportOperations;$('createAttendant').onsubmit=createAttendant;$('revokeAttendant').onsubmit=revokeAttendant;$('refresh').onclick=refresh;$('facility').onchange=()=>{reservationPage=1;stopCamera();clearCredential();gateRoutes=[];renderQrGates();$('staffStatus').textContent='';$('staffPassword').value='';$('staffEmail').value='';$('staffRevokeReason').value='';if(!$('staff').classList.contains('hidden'))loadStaff();refresh()};$('saveFacility').onclick=saveFacility;$('recover').onclick=recover;$('validateQr').onclick=validateCredential;$('scanCamera').onclick=scanCamera;$('stopCamera').onclick=stopCamera;$('manualAccess').onclick=manualAccess;$('submitQr').onclick=submitScannedAccess;$('agencyQr').oninput=invalidateCredential;$('agencyObservedPlate').oninput=invalidateCredential;$('qrDirection').onchange=renderQrGates;$('qrGate').onchange=updateQrButton;window.addEventListener('pagehide',stopCamera);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});$('createSlot').onclick=createSlot;$('updateSlot').onclick=updateSlot;$('updateStatus').onclick=updateFacilityStatus;document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));boot().catch(()=>{});
+</script><script src="/static/space-specifications.js"></script></body></html>

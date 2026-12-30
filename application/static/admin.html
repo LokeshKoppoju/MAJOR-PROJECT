@@ -1,0 +1,326 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ParkFlow · Platform Administration</title><link rel="stylesheet" href="/static/portals.css"><link rel="stylesheet" href="/static/parkflow-theme.css"><link rel="stylesheet" href="/static/workspace-light.css"><link rel="stylesheet" href="/static/product-theme.css"></head>
+<body><header><strong>◉ ParkFlow <small>PLATFORM ADMINISTRATION</small></strong><span id="identity">System health · agent traces · agencies</span></header><main>
+<section id="auth" class="panel"><h1>Platform administrator sign in</h1><p class="muted">Administrator accounts are explicitly provisioned from the local CLI.</p><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div><button id="login">Sign in</button></section>
+<section id="workspace" class="hidden"><nav class="tabs"><button data-page="overview">Overview</button><button data-page="agents">Agent registry & traces</button><button data-page="agencies">Agencies</button><button data-page="facilityReview">Facility publication</button><button data-page="operations">System operations</button><button data-page="supportCases">Support cases</button><button data-page="reports">Reports</button><button data-page="facilityBookings">Bookings</button><button data-page="customerAccounts">Customers</button><button data-page="securityEvents">Security events</button><button data-page="audit">Audit log</button><button id="logout">Logout</button></nav>
+<section id="overview" class="panel view"><h1>Live platform overview</h1><div id="overviewCards" class="grid"></div><h3>Facility capacity</h3><div id="facilityCapacity" aria-live="polite"></div><h3>Service health</h3><pre id="serviceHealth"></pre></section>
+<section id="agents" class="panel view hidden"><h2>Specialist agent runtime</h2><h3>Forecast models</h3><div id="mlRegistry" class="pf-strip"></div><div id="mlMetrics"></div>
+<details class="card"><summary>Explore a gate queue</summary><form id="queueForm"><div class="grid">
+<label>Vehicles per hour<input type="number" min="0" required id="qArrivals"></label>
+<label>Vehicles per lane per hour<input type="number" min="1" required id="qRate"></label>
+<label>Lanes<input type="number" min="1" max="10000" required id="qLanes"></label></div><button>Estimate wait</button></form><p id="queueOutput" role="status"></p></details>
+<h3>Independent workers</h3><button id="diagnose" class="hidden">Run monitoring agent</button><p id="diagnostic" role="status"></p><div id="inferenceStats"></div><div id="distributedWorkers"></div><div id="distributedTasks"></div><div id="agentRegistry"></div><h3>Recent workflow executions</h3><div id="runList"></div><label>Selected run trace</label><pre id="trace"></pre><button id="reloadAgents">Refresh run traces</button></section>
+<section id="facilityReview" class="panel view hidden"><h2>Facility publication</h2><p class="muted">Agencies create and configure their own facilities. Review decides whether customers can find and book them.</p><label for="publicationReason">Reason for the decision (at least 8 characters)</label><input id="publicationReason" minlength="8" maxlength="500"><button id="reloadPublications" type="button">Refresh</button><div id="publicationList" aria-live="polite"></div></section>
+<section id="agencies" class="panel view hidden"><h2>Agencies and their facilities</h2><div id="agencyList"></div>
+<h3>Pending agency applications</h3><button id="reloadApplications">Refresh pending applications</button><div id="agencyApplications" aria-live="polite"></div>
+<h3>Agency access</h3>
+<div class="grid"><div><label for="managedAgency">Agency</label><select id="managedAgency"></select></div><div hidden><label for="assignedParkingId">Registered facility ID</label><input id="assignedParkingId" maxlength="64"></div><div><label for="agencyStateReason">Reason for status change</label><input id="agencyStateReason" minlength="8" maxlength="500"></div></div>
+<button hidden id="assignAgencyFacility" type="button">Assign facility</button><button id="toggleAgencyState" type="button">Suspend or reactivate agency</button><details><summary>Legacy demo agency tools</summary><div class="grid"><div><label>Agency ID</label><input id="agencyId" placeholder="agency-001"></div><div><label>Agency name</label><input id="agencyName" placeholder="Metro Parking Agency"></div><div><label>Registered facility IDs (comma-separated)</label><input id="agencyFacilities" placeholder="PARK-001"></div></div><button id="createAgency">Register agency</button><p class="muted">Provision staff afterward using <code>scripts/provision_agency_staff.py</code>; browser registration cannot promote users.</p></details></section>
+<section id="operations" class="panel view hidden"><h2>Physical access and PMS reconciliation</h2><div id="opsStatus"></div><h3>Uncertain PAC command inspection</h3><label>Command ID</label><input id="commandId" placeholder="Signed PAC command ID"><button id="inspectCommand">Inspect original PAC result</button><pre id="commandResult"></pre></section>
+<section id="supportCases" class="panel view hidden"><h2>Customer support cases</h2><p class="muted">Replies appear in the customer's ParkFlow support view.</p><div class="grid"><div><label for="supportFilterKind">Type</label><select id="supportFilterKind"><option value="COMPLAINT">Complaints</option><option value="FEEDBACK">Feedback</option><option value="RATING">Parking ratings</option></select></div><div><label for="supportFilterStatus">Status</label><select id="supportFilterStatus"><option value="">All statuses</option><option value="OPEN">Open</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option></select></div></div><button id="reloadSupport">Refresh cases</button><div id="supportResults" aria-live="polite"></div></section>
+<section id="reports" class="panel view hidden"><h2>Platform operations reports</h2>
+<p class="muted">Authoritative facility records, grouped by UTC day or month. Seeded demo bookings are excluded. Payment totals reflect sandbox activity. Cancellations are grouped by booking creation date and show the booking's current status.</p>
+<form id="reportForm"><div class="grid"><div><label for="reportStart">From (UTC)</label><input id="reportStart" type="date"></div><div><label for="reportEnd">Through (UTC)</label><input id="reportEnd" type="date"></div><div><label for="reportGroup">Group by</label><select id="reportGroup"><option value="day">Day</option><option value="month">Month</option></select></div></div><button type="submit">Load report</button><button type="button" id="exportReport">Download CSV</button></form>
+<div id="reportResults" aria-live="polite"></div></section>
+<section class="panel view hidden" id="facilityBookings"><h2>Facility bookings</h2>
+<form id="facilityBookingsForm"><label>Facility ID<input id="adminBookingFacility" placeholder="PARK-001" required></label><button>Load bookings</button></form>
+<div id="adminBookingRows" aria-live="polite"></div></section>
+<section id="customerAccounts" class="panel view hidden"><h2>Customer accounts</h2>
+<p class="muted">Suspension revokes existing logins and unused approvals. It does not delete a customer's bookings or prevent authorized staff from managing their parking session.</p>
+<form id="customerQuery"><div class="grid"><div><label for="customerSearch">Email or account ID prefix</label><input id="customerSearch" maxlength="254"></div><div><label for="customerState">Status</label><select id="customerState"><option value="">Any status</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select></div></div><button type="submit">Find customer</button></form>
+<div id="customerResults" aria-live="polite"></div></section>
+<section id="securityEvents" class="panel view hidden"><h2>Recorded security events</h2>
+<p class="muted">Selected account, access, and export events. Actor identities and private audit fields are intentionally hidden here.</p>
+<button id="refreshSecurityEvents">Refresh</button><div id="securityResults" aria-live="polite"></div></section>
+<section id="audit" class="panel view hidden"><h2>Recent application audit events</h2><pre id="auditResult"></pre></section>
+</section><p id="toast" role="status" aria-live="polite"></p></main>
+<script>
+const $=id=>document.getElementById(id);let csrf='',who=null;
+function showSkeletons(host,count=3){if(!host)return;host.replaceChildren(...Array.from({length:count},()=>{const item=document.createElement('div');item.className='pf-skeleton pf-skeleton-card';item.setAttribute('aria-hidden','true');return item}))}
+function status(msg,bad=false){$('toast').textContent=typeof msg==='string'?msg:JSON.stringify(msg,null,2);$('toast').className=bad?'error':''}
+async function api(path,method='GET',payload){if(method!=='GET'&&!csrf&&!['/api/login','/api/register'].includes(path))csrf=(await api('/api/csrf')).csrf_token;let r=await fetch(path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF-Token':csrf}:{})},body:payload===undefined?undefined:JSON.stringify(payload)});let out=await r.json().catch(()=>({detail:'Malformed response'}));if(!r.ok)throw Error(typeof out.detail==='string'?out.detail:JSON.stringify(out.detail));return out}
+function show(page){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(page).classList.remove('hidden');if(page==='overview')loadOverview();if(page==='facilityReview')loadPublications();if(page==='agents')loadAgents();if(page==='agencies'){loadAgencies();loadPendingApplications()}if(page==='operations')loadOps();if(page==='audit')loadAudit();if(page==='supportCases')loadSupport();if(page==='reports')loadReport();if(page==='customerAccounts')loadCustomers();if(page==='securityEvents')loadSecurityEvents()}
+function table(head,items){let t=document.createElement('table'),h=document.createElement('tr');for(let a of head){let th=document.createElement('th');th.textContent=a;h.append(th)}t.append(h);for(let item of items){let tr=document.createElement('tr');for(let v of item){let td=document.createElement('td');td.textContent=String(v??'');tr.append(td)}t.append(tr)}return t}
+async function boot(){who=await api('/api/me');if(who.role!=='operator')throw Error('Platform administrator role required');csrf=(await api('/api/csrf')).csrf_token;$('identity').textContent=who.email+' · admin';$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');await loadOverview()}
+async function login(){try{let r=await api('/api/login','POST',{email:$('email').value,password:$('password').value});csrf=r.csrf_token;await boot()}catch(e){status(e.message,true)}}
+async function loadFacilityCapacity(){
+ const host=$('facilityCapacity');showSkeletons(host,3);
+ try {
+  const data=await api('/api/admin/facility-capacity');
+  host.replaceChildren();
+  const total=document.createElement('p');
+  total.textContent=(data.complete?'Network capacity':'Capacity from responding facilities')+' · '+data.reported_capacity+' bays';
+  host.append(total,table(['Facility','Name','Status','Capacity','Active bays'],data.facilities.map(f=>
+    [f.parking_id,f.name,f.unavailable?'Unavailable':f.status,f.capacity,f.active_bays])));
+ } catch (error) {
+  host.textContent=error.message;
+ }
+}
+async function loadOverview(){loadFacilityCapacity();showSkeletons($('overviewCards'),4);try{let data=await api('/api/admin/overview');$('overviewCards').replaceChildren();for(let [key,value] of Object.entries(data.counts)){let d=document.createElement('div');d.className='card';let h=document.createElement('h3');h.textContent=key.replaceAll('_',' ');let n=document.createElement('strong');n.textContent=value;d.append(h,n);$('overviewCards').append(d)}$('serviceHealth').textContent=JSON.stringify(data.service_health,null,2)}catch(e){status(e.message,true)}}
+async function loadDistributed(){try{let data=await api("/api/admin/distributed-agents");$("distributedWorkers").replaceChildren();$("distributedTasks").replaceChildren();$('diagnose').classList.toggle('hidden',!data.enabled);$('inferenceStats').replaceChildren();
+ if(data.inference?.length)$('inferenceStats').append(table(['Role','Inference','Requests','Mean ms','Reported tokens'],data.inference.map(x=>[x.role,x.state,x.requests,Math.round(x.average_ms||0),x.tokens??'—'])));
+ if(!data.enabled){$("distributedWorkers").textContent="Independent workers disabled";return}$("distributedWorkers").append(table(["Worker","Role","Heartbeat"],data.workers.map(w=>[w.id,w.role,Date.now()/1000-w.seen<30?"Online":"Stale"])));let t=table(["Task","Role","State","Attempt"],data.tasks.map(t=>[t.id,t.role,t.state,t.attempt]));$("distributedTasks").append(t);for(let i=1;i<t.rows.length;i++){t.rows[i].onclick=async()=>{try{$("trace").textContent=JSON.stringify(await api("/api/admin/distributed-agents/"+encodeURIComponent(data.tasks[i-1].root)),null,2)}catch(e){status(e.message,true)}}}}catch(e){$("distributedWorkers").textContent="Worker state unavailable"}}
+async function loadModels(){
+ const host=$('mlRegistry'),rows=$('mlMetrics');host.replaceChildren();rows.replaceChildren();
+ try{
+  const r=await api('/api/admin/ml');
+  for(const item of r.registry){
+   const tile=document.createElement('div');tile.className='pf-kpi';
+   const name=document.createElement('span'),metric=document.createElement('strong'),caption=document.createElement('small');
+   name.textContent=item.task+' · '+(item.scope||'');
+   metric.textContent=item.test?'RMSE '+item.test.rmse.toFixed(2):'Unavailable';
+   caption.textContent=item.test?[item.scope.startsWith('Local ')?'Local evaluation':'External benchmark',item.name,item.version,item.trained_at.slice(0,10),'R² '+item.test.r2.toFixed(4),item.units].join(' · '):'Verify registry checksums';
+   tile.append(name,metric,caption);
+   if(item.test){
+     const details=document.createElement('details'),title=document.createElement('summary');
+     title.textContent='Test metrics and sources';details.append(title);
+     const info=document.createElement('p');
+     info.textContent='MAE '+item.test.mae.toFixed(3)+' · MSE '+item.test.mse.toFixed(3)+' · Horizon '+item.horizon_minutes+' min';
+     details.append(info);
+     for(const [id,src] of Object.entries(item.sources)){
+       const line=document.createElement('p');line.style.overflowWrap='anywhere';
+       line.textContent=id+' · SHA-256 '+(Array.isArray(src)?src[1]:src);details.append(line)
+     }
+     tile.append(details)
+   }
+   host.append(tile)
+  }
+  if(r.metrics.length)rows.append(table(['Site','Target','State','Bins','Mean ms','Input alerts','Matched MAE','Matches','Mean forecast','Last bin'],r.metrics.map(x=>[x.site,x.task,x.status,x.bins,x.mean_ms,x.shift_alerts,x.matched_mae??'—',x.matched,x.prediction_mean??'—',new Date(x.last_bin*1000).toLocaleString()])));
+  const note=document.createElement('p');note.className='muted';note.textContent=r.assumptions;rows.append(note)
+ }catch(e){host.textContent='Forecast monitoring unavailable.'}
+}
+$('queueForm').onsubmit=async e=>{
+ e.preventDefault();try{const r=await api('/api/admin/ml/queue','POST',{arrivals:Number($('qArrivals').value),service:Number($('qRate').value),servers:Number($('qLanes').value)});
+ $('queueOutput').textContent=r.wait_minutes===null?'Demand meets or exceeds capacity. No stable mean wait.':'Scenario · '+r.model+' · '+r.wait_minutes.toFixed(2)+' min average wait · '+(100*r.utilization).toFixed(1)+'% utilization'}
+ catch(err){$('queueOutput').textContent=err.message}
+};
+$('diagnose').onclick=async()=>{
+ $('diagnostic').textContent='Checking worker heartbeats…';
+ try{const data=await api('/api/admin/worker-check','POST',{});$('diagnostic').textContent='Active roles · '+data.active_roles.join(', ')+' · Recent failures '+data.recent_failed}
+ catch(e){$('diagnostic').textContent=e.message}
+};
+async function loadAgents(){loadDistributed();loadModels();try{let [registry,runs]=await Promise.all([api('/api/admin/agents'),api('/api/admin/agent-runs')]);$('agentRegistry').replaceChildren();$('agentRegistry').append(table(['Agent','Role','Tool allowlist'],registry.agents.map(x=>[x.id,x.purpose,x.allowed_tools.join(', ')||'none'])));$('runList').replaceChildren();let t=table(['Run ID','Status','Intent','Started'],runs.runs.map(x=>[x.run_id,x.status,x.intent,new Date(x.started_at*1000).toLocaleString()]));$('runList').append(t);for(let i=1;i<t.rows.length;i++){let rid=runs.runs[i-1].run_id;t.rows[i].style.cursor='pointer';t.rows[i].onclick=()=>loadTrace(rid)}if(runs.runs.length)await loadTrace(runs.runs[0].run_id)}catch(e){status(e.message,true)}}
+async function loadTrace(id){try{$('trace').textContent=JSON.stringify(await api('/api/admin/agent-runs/'+encodeURIComponent(id)),null,2)}catch(e){status(e.message,true)}}
+async function loadAgencies(){try{let r=await api('/api/admin/agencies');$('agencyList').replaceChildren();$('agencyList').append(table(['Agency','City','Status'],r.agencies.map(x=>[x.name,x.business?.city||'—',x.status])));$('agencyList').append(table(['Agency','Assigned facility'],r.assignments.map(x=>[r.agencies.find(a=>a.agency_id===x.agency_id)?.name||'Agency',x.parking_id])));for(const agency of r.agencies.filter(x=>x.business)){const details=document.createElement('details'),heading=document.createElement('summary'),info=document.createElement('p');heading.textContent=agency.name+' · business details';info.textContent=[agency.business.contact_name,agency.business.phone,agency.business.address,agency.business.business_details].filter(Boolean).join(' · ');details.append(heading,info);$('agencyList').append(details)}let pick=$('managedAgency'),previous=pick.value;pick.replaceChildren(...r.agencies.map(x=>{let opt=new Option(x.name+' ('+x.agency_id+')',x.agency_id);opt.dataset.state=x.status;return opt}));if([...pick.options].some(o=>o.value===previous))pick.value=previous}catch(e){status(e.message,true)}}
+async function loadPendingApplications(){
+  const target=$('agencyApplications');target.textContent='Loading…';
+  try{
+    const response=await api('/api/admin/agency-registration-requests?status=PENDING');target.replaceChildren();
+    if(!response.requests.length){target.textContent='No pending agency applications.';return}
+    for(const item of response.requests){
+      const card=document.createElement('article'),head=document.createElement('h4'),info=document.createElement('p'),reason=document.createElement('input'),facilities=document.createElement('input'),accept=document.createElement('button'),reject=document.createElement('button');
+      card.className='card';head.textContent=item.name;info.textContent=item.email+' · '+item.request_id;
+      reason.placeholder='Decision reason (required)';reason.setAttribute('aria-label',reason.placeholder);reason.maxLength=500;
+      facilities.placeholder='Registered facility IDs, comma-separated (optional)';facilities.setAttribute('aria-label',facilities.placeholder);
+      async function decide(decision){
+        if(reason.value.trim().length<8){status('Enter a decision reason of at least 8 characters.',true);return}
+        accept.disabled=reject.disabled=true;
+        try{const assigned=decision==='APPROVED'?facilities.value.split(',').map(x=>x.trim()).filter(Boolean):[];
+          const result=await api('/api/admin/agency-registration-requests/'+encodeURIComponent(item.request_id),'PATCH',{decision,reason:reason.value.trim(),facilities:assigned});
+          status(result.status==='APPROVED'?(assigned.length?'Agency approved and assigned.':'Agency approved without facility access.'):'Agency application rejected.');
+          await Promise.all([loadPendingApplications(),loadAgencies()]);
+        }catch(e){status(e.message,true)}finally{accept.disabled=reject.disabled=false}
+      }
+      accept.type=reject.type='button';accept.textContent='Approve application';reject.textContent='Reject application';
+      accept.onclick=()=>decide('APPROVED');reject.onclick=()=>decide('REJECTED');
+      card.append(head,info,reason,facilities,accept,reject);target.append(card);
+    }
+  }catch(e){target.textContent=e.message}
+}
+$('reloadApplications').onclick=loadPendingApplications;
+$('assignAgencyFacility').onclick=async()=>{
+ const id=$('managedAgency').value,pid=$('assignedParkingId').value.trim();
+ if(!id||!pid){status('Select an agency and enter a registered facility ID.',true);return}
+ try{await api('/api/admin/agencies/'+encodeURIComponent(id)+'/facility-assignments','POST',{parking_id:pid});status('Facility assignment saved.');await loadAgencies()}catch(e){status(e.message,true)}
+};
+$('toggleAgencyState').onclick=async()=>{
+ const selected=$('managedAgency').selectedOptions[0],reason=$('agencyStateReason').value.trim();
+ if(!selected||reason.length<8){status('Choose an agency and enter a reason of at least 8 characters.',true);return}
+ const next=selected.dataset.state==='ACTIVE'?'SUSPENDED':'ACTIVE';
+ if(!confirm((next==='ACTIVE'?'Reactivate':'Suspend')+' '+selected.textContent+'?'))return;
+ try{await api('/api/admin/agencies/'+encodeURIComponent(selected.value)+'/status','PATCH',{status:next,reason});status('Agency status updated.');await loadAgencies()}catch(e){status(e.message,true)}
+};
+async function loadPublications(){showSkeletons($('publicationList'),3);try{const data=await api('/api/admin/publications');const order={PENDING_REVIEW:0,DRAFT:2,REJECTED:3,APPROVED:4};const list=data.facilities.slice().sort((a,b)=>order[a.state]-order[b.state]||a.parking_id.localeCompare(b.parking_id));$('publicationList').replaceChildren(...list.map(publicationCard))}catch(e){$('publicationList').replaceChildren();status(e.message,true)}}
+function publicationCard(f){const card=document.createElement('div'),title=document.createElement('h3'),info=document.createElement('p');card.className='card';title.textContent=(f.name||f.parking_id)+' · '+(f.suspended?'SUSPENDED':f.agency_suspended?'AGENCY SUSPENDED':f.state.replaceAll('_',' '));info.textContent=[f.agency||'Platform seed',f.address,f.latitude!==undefined?f.latitude+', '+f.longitude:'',f.unavailable?'Parking system unreachable':(f.active_bays+' active bays · '+(f.vehicle_types||[]).join(', ')+' · '+((f.features||[]).join(', ')||'no features'))].filter(Boolean).join(' · ');card.append(title,info);const actions=[];if(f.state==='PENDING_REVIEW')actions.push(['Approve','approve'],['Reject','reject']);actions.push(f.suspended?['Reinstate','reinstate']:['Suspend','suspend']);for(const [label,action] of actions){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>decidePublication(f.parking_id,action);card.append(button)}return card}
+async function decidePublication(pid,action){const reason=$('publicationReason').value.trim();if(reason.length<8){status('Enter a reason of at least 8 characters.',true);return}try{const result=await api('/api/admin/publications/'+encodeURIComponent(pid)+'/'+action,'POST',{reason});status(result.directory_synced?'Saved.':'Saved. The public directory will catch up shortly.');$('publicationReason').value='';await loadPublications()}catch(e){status(e.message,true)}}
+async function createAgency(){try{let body={agency_id:$('agencyId').value,name:$('agencyName').value,facilities:$('agencyFacilities').value.split(',').map(x=>x.trim()).filter(Boolean)};status(await api('/api/admin/agencies','POST',body));await loadAgencies()}catch(e){status(e.message,true)}}
+async function loadOps(){try{$('opsStatus').textContent=JSON.stringify(await api('/api/operator/operations'),null,2)}catch(e){status(e.message,true)}}
+async function inspectCommand(){try{let id=$('commandId').value.trim();if(!id)throw Error('Enter command ID');$('commandResult').textContent=JSON.stringify(await api('/api/operator/pac-commands/'+encodeURIComponent(id)+'/reconcile','POST'),null,2)}catch(e){status(e.message,true)}}
+let supportRequest=0;
+const caseStatuses={OPEN:'Open',IN_PROGRESS:'In progress',RESOLVED:'Resolved'};
+const allowedCaseChanges={OPEN:['IN_PROGRESS','RESOLVED'],IN_PROGRESS:['OPEN','RESOLVED'],RESOLVED:['OPEN']};
+const supportElement=(tag,value)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el};
+function createCaseCard(item){
+  const card=supportElement('article');card.className='card';
+  const title=supportElement('h3',item.subject);
+  const metadata=[item.case_id.slice(0,8),new Date(item.created_at*1000).toLocaleString(),item.parking_id,item.reservation_id].filter(Boolean).join(' · ');
+  card.append(title,supportElement('p',metadata),supportElement('p',item.message));
+  if(item.kind==='RATING'){card.append(supportElement('p',item.rating+'/5'));return card}
+  if(item.customer_reply)card.append(supportElement('p','Current customer reply: '+item.customer_reply));
+  const form=supportElement('form');
+  const pick=supportElement('select');pick.id='caseStatus-'+item.case_id;
+  const pickLabel=supportElement('label','Status');pickLabel.htmlFor=pick.id;
+  for(const value of [item.status,...allowedCaseChanges[item.status]]){
+    const option=supportElement('option',caseStatuses[value]);option.value=value;pick.append(option);
+  }
+  const reply=supportElement('textarea');reply.id='caseReply-'+item.case_id;reply.maxLength=1000;reply.rows=3;
+  const replyLabel=supportElement('label','New customer reply (optional)');replyLabel.htmlFor=reply.id;
+  const save=supportElement('button','Save case');save.type='submit';
+  const outcome=supportElement('p');outcome.setAttribute('role','status');
+  form.append(pickLabel,pick,replyLabel,reply,save,outcome);
+  form.onsubmit=async event=>{
+    event.preventDefault();save.disabled=true;
+    try{
+      const body={status:pick.value,expected_version:item.version};
+      if(reply.value.trim())body.customer_reply=reply.value.trim();
+      await api('/api/admin/support/cases/'+encodeURIComponent(item.case_id),'PATCH',body);
+      status('Support case updated.');await loadSupport();
+    }catch(error){outcome.textContent=error.message;outcome.className='error';save.disabled=false}
+  };
+  card.append(form);return card;
+}
+async function loadSupport(offset=0){
+  const request=++supportRequest,area=$('supportResults');
+  area.textContent='Loading cases';
+  try{
+    const query=new URLSearchParams({kind:$('supportFilterKind').value,offset:String(offset)});
+    if($('supportFilterStatus').value)query.set('status',$('supportFilterStatus').value);
+    const data=await api('/api/admin/support/cases?'+query);
+    if(request!==supportRequest)return;
+    const cards=data.cases.map(createCaseCard);
+    if(!cards.length)cards.push(supportElement('p','No matching cases.'));
+    if(offset>0){const back=supportElement('button','Newer cases');back.onclick=()=>loadSupport(Math.max(0,offset-30));cards.push(back)}
+    if(data.next_offset!==null){const next=supportElement('button','Older cases');next.onclick=()=>loadSupport(data.next_offset);cards.push(next)}
+    area.replaceChildren(...cards);
+  }catch(error){if(request===supportRequest)area.textContent=error.message}
+}
+$('reloadSupport').onclick=() => loadSupport();
+$('supportFilterKind').onchange=() => loadSupport();
+$('supportFilterStatus').onchange=() => loadSupport();
+const operationsColumns=[['reservations_created','Bookings created'],['reservations_now_cancelled','Now cancelled'],['entries','Entries'],['exits','Exits'],['payments_succeeded','Paid (sandbox)'],['payments_failed','Failed'],['payments_pending','Pending'],['sandbox_gross_minor','Sandbox gross (INR)']];
+let reportRequest=0;
+function reportQuery(){
+  const query=new URLSearchParams({group:$('reportGroup').value});
+  if($('reportStart').value) query.set('start',$('reportStart').value);
+  if($('reportEnd').value) query.set('end',$('reportEnd').value);
+  return query;
+}
+function reportCells(row){return operationsColumns.map(([field])=>field==='sandbox_gross_minor'?(row[field]/100).toFixed(2):row[field])}
+async function loadReport(){
+  const request=++reportRequest, area=$('reportResults');area.textContent='Loading facility reports…';
+  try {
+    const result=await api('/api/admin/reports/operations?'+reportQuery());
+    if(request!==reportRequest)return;
+    const heads=['Facility','Period (UTC)',...operationsColumns.map(x=>x[1])];
+    const rows=[['All facilities',result.start+' to '+result.end,...reportCells(result.totals)]];
+    for(const facility of result.facilities){
+      rows.push([facility.parking_id,'Total',...reportCells(facility.totals)]);
+      for(const row of facility.rows)rows.push([facility.parking_id,row.period_utc,...reportCells(row)]);
+    }
+    const snapshots=[];
+    for(const facility of result.facilities){
+      for(const [category,statuses] of Object.entries(facility.snapshot))
+        for(const [state,count] of Object.entries(statuses)) snapshots.push([facility.parking_id,category.replaceAll('_',' '),state,count]);
+    }
+    const heading=document.createElement('h3');heading.textContent='Current facility state (all dates)';
+    area.replaceChildren(table(heads,rows),heading,table(['Facility','Category','State','Count'],snapshots));
+  } catch(error){if(request===reportRequest)area.textContent=error.message}
+}
+$('reportForm').onsubmit=event=>{event.preventDefault();loadReport()};
+$('exportReport').onclick=async()=>{
+  const button=$('exportReport');button.disabled=true;
+  try{
+    const query=reportQuery();query.set('format','csv');
+    const response=await fetch('/api/admin/reports/operations?'+query,{credentials:'same-origin',cache:'no-store'});
+    if(!response.ok)throw Error((await response.json().catch(()=>({}))).detail||'Report export unavailable');
+    const url=URL.createObjectURL(await response.blob());
+    const link=document.createElement('a');link.href=url;link.download='parkflow-operations.csv';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){status(error.message,true)}finally{button.disabled=false}
+};
+const accountElement=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node};
+let customerRequest=0,securityRequest=0;
+const reasonOptions={ACCOUNT_SECURITY:'Account security',POLICY_VIOLATION:'Policy violation',CUSTOMER_REQUEST:'Customer request',ADMIN_CORRECTION:'Administrative correction'};
+function customerCard(item){
+  const card=accountElement('article');card.className='card';
+  card.append(accountElement('h3',item.email),accountElement('p',item.user_id+' · '+item.status.toLowerCase()));
+  const form=accountElement('form'),reason=accountElement('select'),label=accountElement('label','Reason for change');
+  for(const [value,name] of Object.entries(reasonOptions)){const option=accountElement('option',name);option.value=value;reason.append(option)}
+  label.append(reason);
+  const next=item.status==='ACTIVE'?'SUSPENDED':'ACTIVE';
+  const submit=accountElement('button',next==='ACTIVE'?'Reactivate account':'Suspend account');submit.type='submit';
+  const error=accountElement('p');error.setAttribute('role','status');
+  form.append(label,submit,error);
+  form.onsubmit=async event=>{
+    event.preventDefault();submit.disabled=true;
+    try{
+      await api('/api/admin/customers/'+encodeURIComponent(item.user_id)+'/status','PATCH',
+                {status:next,expected_version:item.version,reason_code:reason.value});
+      status(next==='ACTIVE'?'Customer reactivated.':'Customer suspended and sessions revoked.');
+      await loadCustomers();
+    }catch(exc){error.textContent=exc.message;error.className='error';submit.disabled=false}
+  };
+  card.append(form);return card;
+}
+let adminBookingPage=1;const adminBookingPageSize=50;
+$('adminBookingFacility').addEventListener('input',()=>{adminBookingPage=1});
+$('facilityBookingsForm').onsubmit=async event=>{
+  event.preventDefault();
+  const area=$('adminBookingRows');
+  try{
+    const data=await api('/api/admin/facilities/'+encodeURIComponent($('adminBookingFacility').value.trim())+'/booking-register?page='+adminBookingPage+'&page_size='+adminBookingPageSize);
+    const rows=data.reservations;
+    area.replaceChildren();
+    for(const row of rows){
+      const item=accountElement('p',[row.reservation_code,row.vehicle_plate,row.slot_code,row.status,row.start_at,row.end_at,row.payment_status].filter(Boolean).join(' · '));
+      area.append(item);
+    }
+    if(!rows.length)area.textContent='No bookings returned for this facility.';
+    const pager=$('adminBookingPagination');pager.replaceChildren();
+    const meta=data.pagination;
+    if(meta){
+      const label=accountElement('span',`Page ${meta.page} of ${Math.max(1,meta.total_pages)} · ${meta.total_items} bookings`);pager.append(label);
+      const previous=accountElement('button','Previous');previous.type='button';previous.disabled=!meta.has_previous;previous.onclick=()=>{adminBookingPage=Math.max(1,adminBookingPage-1);$('facilityBookingsForm').requestSubmit()};pager.append(previous);
+      const next=accountElement('button','Next');next.type='button';next.disabled=!meta.has_next;next.onclick=()=>{adminBookingPage+=1;$('facilityBookingsForm').requestSubmit()};pager.append(next);
+    }
+  }catch(error){area.textContent=error.message}
+};
+async function loadCustomers(offset=0){
+  const request=++customerRequest,area=$('customerResults');area.textContent='Loading customer accounts…';
+  try{
+    const query=new URLSearchParams({q:$('customerSearch').value,offset:String(offset)});
+    if($('customerState').value)query.set('status',$('customerState').value);
+    const data=await api('/api/admin/customers?'+query);
+    if(request!==customerRequest)return;
+    const list=accountElement('ul'), detail=accountElement('div');
+    list.className='customer-list';
+    for(const customer of data.customers){
+      const row=accountElement('li'),button=accountElement('button',customer.email+' · '+customer.status.toLowerCase());
+      button.className='secondary';
+      button.onclick=()=>detail.replaceChildren(customerCard(customer));
+      row.append(button);list.append(row);
+    }
+    const cards=data.customers.length?[list,detail]:[];
+    if(!cards.length)cards.push(accountElement('p','No matching customer accounts.'));
+    if(offset){const back=accountElement('button','Previous');back.onclick=()=>loadCustomers(Math.max(0,offset-30));cards.push(back)}
+    if(data.next_offset!==null){const next=accountElement('button','Next');next.onclick=()=>loadCustomers(data.next_offset);cards.push(next)}
+    area.replaceChildren(...cards);
+  }catch(exc){if(request===customerRequest)area.textContent=exc.message}
+}
+async function loadSecurityEvents(before=null){
+  const request=++securityRequest,area=$('securityResults');area.textContent='Loading security events…';
+  try{
+    const suffix=before===null?'':'?before='+encodeURIComponent(before);
+    const data=await api('/api/admin/security-events'+suffix);
+    if(request!==securityRequest)return;
+    const rows=data.events.map(event=>[event.event_id,new Date(event.timestamp*1000).toLocaleString(),event.action.replaceAll('_',' '),event.outcome]);
+    area.replaceChildren(rows.length?table(['Event','Time','Action','Outcome'],rows):accountElement('p','No recorded security events.'));
+    if(before!==null){const newest=accountElement('button','Newest');newest.onclick=()=>loadSecurityEvents();area.append(newest)}
+    if(data.next_before!==null){const older=accountElement('button','Older events');older.onclick=()=>loadSecurityEvents(data.next_before);area.append(older)}
+  }catch(exc){if(request===securityRequest)area.textContent=exc.message}
+}
+$('customerQuery').onsubmit=event=>{event.preventDefault();loadCustomers()};
+$('refreshSecurityEvents').onclick=()=>loadSecurityEvents();
+async function loadAudit(){try{$('auditResult').textContent=JSON.stringify(await api('/api/admin/audit'),null,2)}catch(e){status(e.message,true)}}
+async function logout(){try{await api('/api/logout','POST');location.reload()}catch(e){status(e.message,true)}}
+$('reloadPublications').onclick=loadPublications;$('login').onclick=login;$('logout').onclick=logout;$('reloadAgents').onclick=loadAgents;$('createAgency').onclick=createAgency;$('inspectCommand').onclick=inspectCommand;document.querySelectorAll('[data-page]').forEach(x=>x.onclick=()=>show(x.dataset.page));boot().catch(()=>{});
+</script></body></html>

@@ -1,0 +1,426 @@
+{
+  "champion": {
+    "task": "demand",
+    "file": "demand-histogram-c3370a595eb29825.json.gz",
+    "version": "c3370a595eb29825",
+    "sha256": "fea4e45d8c2bf2b5156679dec0dd4f5801a4e251595faf7868f1c6f804e16d08",
+    "trained_at": "2026-12-19T05:03:30.987581+00:00",
+    "name": "histogram",
+    "horizon_minutes": 1440,
+    "scope": "SFpark",
+    "sources": {
+      "13850.csv": [
+        "https://www.sfmta.com/media/13850/download?inline",
+        "e45a263606efe4787a2d03c7d2b2274ea2407019907611416acde8fc24ffd0f8"
+      ],
+      "13852.csv": [
+        "https://www.sfmta.com/media/13852/download?inline",
+        "9ee50e0efb4ac3ea6f322c90350df50d883879cc7bbfac765a0e2e369fbfd0db"
+      ],
+      "13863.csv": [
+        "https://www.sfmta.com/media/13863/download?inline",
+        "e1d76e62863a7a82202b3968f874b4238785d3294c10e01443ad1a25bed96fe8"
+      ]
+    },
+    "units": "entries/day",
+    "test": {
+      "r2": 0.936593,
+      "rmse": 424.952223,
+      "mse": 180584.391694,
+      "mae": 285.566957
+    },
+    "training_mean": 2503.8388683886837,
+    "training_sd": 1604.1544599047113,
+    "inputs_mean": [
+      2504.1365313653137,
+      1.7152521525215252,
+      7.631228341106987,
+      0.0,
+      1.0,
+      -0.0017987599855753043,
+      -0.0037351635973453118,
+      0.2859778597785978,
+      0.14391143911439114
+    ],
+    "inputs_sd": [
+      1602.5252622943376,
+      743.1351811033092,
+      0.6440987305990151,
+      0.0,
+      0.0,
+      0.7068787494095037,
+      0.7073225902292894,
+      0.45187888144396665,
+      0.35099990998063807
+    ]
+  },
+  "seed": 73,
+  "split": [
+    {
+      "start": "2011-04-07 00:00:00",
+      "last_label": "2012-09-30 00:00:00",
+      "n": 1626
+    },
+    {
+      "start": "2012-10-01 00:00:00",
+      "last_label": "2013-01-31 00:00:00",
+      "n": 366
+    },
+    {
+      "start": "2013-02-01 00:00:00",
+      "last_label": "2013-05-31 00:00:00",
+      "n": 357
+    }
+  ],
+  "candidates": {
+    "persistence": [
+      {
+        "config": {},
+        "validation": {
+          "r2": 0.80417,
+          "rmse": 874.90615,
+          "mse": 765460.770492,
+          "mae": 594.459016
+        },
+        "batch_ms": 1.9
+      }
+    ],
+    "seasonal": [
+      {
+        "config": {},
+        "validation": {
+          "r2": 0.806014,
+          "rmse": 870.777818,
+          "mse": 758254.00916,
+          "mae": 579.244844
+        },
+        "batch_ms": 1.905
+      }
+    ],
+    "linear": [
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('linearregression', LinearRegression())])",
+        "validation": {
+          "r2": 0.857012,
+          "rmse": 747.604755,
+          "mse": 558912.869494,
+          "mae": 508.464922
+        },
+        "batch_ms": 0.424
+      }
+    ],
+    "ridge": [
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=1))])",
+        "validation": {
+          "r2": 0.856957,
+          "rmse": 747.749078,
+          "mse": 559128.683224,
+          "mae": 508.532944
+        },
+        "batch_ms": 0.267
+      },
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=20))])",
+        "validation": {
+          "r2": 0.855908,
+          "rmse": 750.483868,
+          "mse": 563226.036572,
+          "mae": 509.753239
+        },
+        "batch_ms": 0.244
+      }
+    ],
+    "forest": [
+      {
+        "config": "RandomForestRegressor(max_depth=9, min_samples_leaf=3, n_estimators=48,\n                      n_jobs=1, random_state=73)",
+        "validation": {
+          "r2": 0.903164,
+          "rmse": 615.233532,
+          "mse": 378512.299039,
+          "mae": 382.236762
+        },
+        "batch_ms": 5.368
+      },
+      {
+        "config": "RandomForestRegressor(max_depth=15, min_samples_leaf=3, n_estimators=48,\n                      n_jobs=1, random_state=73)",
+        "validation": {
+          "r2": 0.903118,
+          "rmse": 615.380311,
+          "mse": 378692.926884,
+          "mae": 381.111964
+        },
+        "batch_ms": 4.615
+      }
+    ],
+    "extra_trees": [
+      {
+        "config": "ExtraTreesRegressor(max_depth=10, min_samples_leaf=3, n_estimators=48, n_jobs=1,\n                    random_state=73)",
+        "validation": {
+          "r2": 0.896597,
+          "rmse": 635.753725,
+          "mse": 404182.798645,
+          "mae": 388.254088
+        },
+        "batch_ms": 6.868
+      },
+      {
+        "config": "ExtraTreesRegressor(max_depth=18, min_samples_leaf=3, n_estimators=48, n_jobs=1,\n                    random_state=73)",
+        "validation": {
+          "r2": 0.896391,
+          "rmse": 636.386659,
+          "mse": 404987.979249,
+          "mae": 389.642975
+        },
+        "batch_ms": 5.278
+      }
+    ],
+    "svr": [
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('svr', SVR(C=650, epsilon=13.0))])",
+        "validation": {
+          "r2": 0.865089,
+          "rmse": 726.182864,
+          "mse": 527341.552049,
+          "mae": 429.168753
+        },
+        "batch_ms": 19.406
+      },
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('svr', SVR(C=3250, epsilon=13.0))])",
+        "validation": {
+          "r2": 0.891438,
+          "rmse": 651.419412,
+          "mse": 424347.250821,
+          "mae": 390.639664
+        },
+        "batch_ms": 19.5
+      }
+    ],
+    "xgboost": [
+      {
+        "config": "XGBRegressor(base_score=None, booster=None, callbacks=None,\n             colsample_bylevel=None, colsample_bynode=None,\n             colsample_bytree=None, device=None, early_stopping_rounds=None,\n             enable_categorical=True, eval_metric=None, feature_types=None,\n             feature_weights=None, gamma=None, grow_policy=None,\n             importance_type=None, interaction_constraints=None,\n             learning_rate=0.07, max_bin=None, max_cat_threshold=None,\n             max_cat_to_onehot=None, max_delta_step=None, max_depth=4,\n             max_leaves=None, min_child_weight=None, missing=nan,\n             monotone_constraints=None, multi_strategy=None, n_estimators=170,\n             n_jobs=1, num_parallel_tree=None, ...)",
+        "validation": {
+          "r2": 0.893969,
+          "rmse": 643.780275,
+          "mse": 414453.043005,
+          "mae": 385.236714
+        },
+        "batch_ms": 1.498
+      },
+      {
+        "config": "XGBRegressor(base_score=None, booster=None, callbacks=None,\n             colsample_bylevel=None, colsample_bynode=None,\n             colsample_bytree=None, device=None, early_stopping_rounds=None,\n             enable_categorical=True, eval_metric=None, feature_types=None,\n             feature_weights=None, gamma=None, grow_policy=None,\n             importance_type=None, interaction_constraints=None,\n             learning_rate=0.07, max_bin=None, max_cat_threshold=None,\n             max_cat_to_onehot=None, max_delta_step=None, max_depth=7,\n             max_leaves=None, min_child_weight=None, missing=nan,\n             monotone_constraints=None, multi_strategy=None, n_estimators=170,\n             n_jobs=1, num_parallel_tree=None, ...)",
+        "validation": {
+          "r2": 0.892033,
+          "rmse": 649.630755,
+          "mse": 422020.117787,
+          "mae": 391.515139
+        },
+        "batch_ms": 2.571
+      }
+    ],
+    "histogram": [
+      {
+        "config": "HistGradientBoostingRegressor(early_stopping=False, max_iter=130,\n                              max_leaf_nodes=15, random_state=73)",
+        "validation": {
+          "r2": 0.91326,
+          "rmse": 582.281225,
+          "mse": 339051.424702,
+          "mae": 373.185563
+        },
+        "batch_ms": 3.064
+      },
+      {
+        "config": "HistGradientBoostingRegressor(early_stopping=False, max_iter=130,\n                              max_leaf_nodes=35, random_state=73)",
+        "validation": {
+          "r2": 0.911402,
+          "rmse": 588.482233,
+          "mse": 346311.338472,
+          "mae": 374.393157
+        },
+        "batch_ms": 4.292
+      }
+    ],
+    "stack": [
+      {
+        "config": [
+          0.20768835995431548,
+          0.35415922235492064,
+          0.48626959477033727
+        ],
+        "validation": {
+          "r2": 0.910042,
+          "rmse": 592.983368,
+          "mse": 351629.274421,
+          "mae": 365.8761
+        },
+        "batch_ms": 7.843
+      }
+    ]
+  },
+  "comparison": {
+    "persistence": {
+      "validation_rmse": 874.90615,
+      "test": {
+        "r2": 0.784805,
+        "rmse": 782.869145,
+        "mse": 612884.098039,
+        "mae": 530.154062
+      },
+      "test_batch_ms": 4.013,
+      "parameters": {}
+    },
+    "seasonal": {
+      "validation_rmse": 870.777818,
+      "test": {
+        "r2": 0.905809,
+        "rmse": 517.938129,
+        "mse": 268259.905237,
+        "mae": 368.403873
+      },
+      "test_batch_ms": 4.255,
+      "parameters": {}
+    },
+    "linear": {
+      "validation_rmse": 747.604755,
+      "test": {
+        "r2": 0.880987,
+        "rmse": 582.197139,
+        "mse": 338953.509086,
+        "mae": 411.823503
+      },
+      "test_batch_ms": 1.49,
+      "parameters": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('linearregression', LinearRegression())])"
+    },
+    "ridge": {
+      "validation_rmse": 747.749078,
+      "test": {
+        "r2": 0.880939,
+        "rmse": 582.314278,
+        "mse": 339089.918485,
+        "mae": 411.911628
+      },
+      "test_batch_ms": 1.516,
+      "parameters": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=1))])"
+    },
+    "forest": {
+      "validation_rmse": 615.233532,
+      "test": {
+        "r2": 0.930891,
+        "rmse": 443.64915,
+        "mse": 196824.568442,
+        "mae": 295.967403
+      },
+      "test_batch_ms": 6.061,
+      "parameters": "RandomForestRegressor(max_depth=9, min_samples_leaf=3, n_estimators=48,\n                      n_jobs=1, random_state=73)"
+    },
+    "extra_trees": {
+      "validation_rmse": 635.753725,
+      "test": {
+        "r2": 0.944133,
+        "rmse": 398.885724,
+        "mse": 159109.820814,
+        "mae": 260.777436
+      },
+      "test_batch_ms": 5.974,
+      "parameters": "ExtraTreesRegressor(max_depth=10, min_samples_leaf=3, n_estimators=48, n_jobs=1,\n                    random_state=73)"
+    },
+    "svr": {
+      "validation_rmse": 651.419412,
+      "test": {
+        "r2": 0.948924,
+        "rmse": 381.401039,
+        "mse": 145466.752861,
+        "mae": 242.164819
+      },
+      "test_batch_ms": 20.639,
+      "parameters": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('svr', SVR(C=3250, epsilon=13.0))])"
+    },
+    "xgboost": {
+      "validation_rmse": 643.780275,
+      "test": {
+        "r2": 0.916263,
+        "rmse": 488.348956,
+        "mse": 238484.70272,
+        "mae": 314.801362
+      },
+      "test_batch_ms": 4.276,
+      "parameters": "XGBRegressor(base_score=None, booster=None, callbacks=None,\n             colsample_bylevel=None, colsample_bynode=None,\n             colsample_bytree=None, device=None, early_stopping_rounds=None,\n             enable_categorical=True, eval_metric=None, feature_types=None,\n             feature_weights=None, gamma=None, grow_policy=None,\n             importance_type=None, interaction_constraints=None,\n             learning_rate=0.07, max_bin=None, max_cat_threshold=None,\n             max_cat_to_onehot=None, max_delta_step=None, max_depth=4,\n             max_leaves=None, min_child_weight=None, missing=nan,\n             monotone_constraints=None, multi_strategy=None, n_estimators=170,\n             n_jobs=1, num_parallel_tree=None, ...)"
+    },
+    "histogram": {
+      "validation_rmse": 582.281225,
+      "test": {
+        "r2": 0.936593,
+        "rmse": 424.952223,
+        "mse": 180584.391694,
+        "mae": 285.566957
+      },
+      "test_batch_ms": 4.656,
+      "parameters": "HistGradientBoostingRegressor(early_stopping=False, max_iter=130,\n                              max_leaf_nodes=15, random_state=73)"
+    },
+    "stack": {
+      "validation_rmse": 592.983368,
+      "test": {
+        "r2": 0.945353,
+        "rmse": 394.507,
+        "mse": 155635.773056,
+        "mae": 253.272523
+      },
+      "test_batch_ms": 8.474,
+      "parameters": [
+        0.20768835995431548,
+        0.35415922235492064,
+        0.48626959477033727
+      ]
+    }
+  },
+  "edges": {},
+  "artifacts": {},
+  "importance": {
+    "level": 199.69542,
+    "change": 12.49632,
+    "log_capacity_or_site_scale": 1340.17044,
+    "sin_time": 0.0,
+    "cos_time": 0.0,
+    "sin_week": 81.13367,
+    "cos_week": 100.5409,
+    "weekend": -1.1062,
+    "friday": 9.90208
+  },
+  "mae_by_site": {
+    "13850": 251.7928341256321,
+    "13852": 454.2580962083085,
+    "13863": 150.64994184245182
+  },
+  "mae_by_period": {
+    "weekday": 251.19643781846304,
+    "weekend": 371.49325632630024
+  },
+  "unseen_sites": [],
+  "scenario_only": [
+    {
+      "servers": 1,
+      "assumed_per_lane_hour": 120,
+      "overloaded": 119,
+      "median_stable_minutes": 0.6375141301323566
+    },
+    {
+      "servers": 1,
+      "assumed_per_lane_hour": 240,
+      "overloaded": 18,
+      "median_stable_minutes": 0.14772192383888855
+    },
+    {
+      "servers": 2,
+      "assumed_per_lane_hour": 120,
+      "overloaded": 18,
+      "median_stable_minutes": 0.08001471416560435
+    },
+    {
+      "servers": 2,
+      "assumed_per_lane_hour": 240,
+      "overloaded": 0,
+      "median_stable_minutes": 0.009755530180151059
+    }
+  ]
+}

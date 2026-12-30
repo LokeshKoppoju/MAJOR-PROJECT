@@ -1,0 +1,23 @@
+# User secrets and ephemeral state
+.env
+.env.*
+!.env.example
+runtime_data/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.log
+*.key
+*.pem
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+playwright-report/
+test-results/
+*.trace.zip
+.DS_Store

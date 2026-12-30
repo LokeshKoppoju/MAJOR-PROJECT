@@ -1,0 +1,40 @@
+name: parkflow-staging
+services:
+  stack:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+      args:
+        PYTHON_IMAGE: ${PARKFLOW_PYTHON_IMAGE:-python:3.12-slim-bookworm}
+    user: "${PARKFLOW_UID:?Set the non-root host UID}:${PARKFLOW_GID:?Set the non-root host GID}"
+    environment:
+      PARKFLOW_CONTAINER_EDGE_BIND: "1"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 60s
+    restart: "no"
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777
+    volumes:
+      - type: bind
+        source: "${PARKFLOW_RUNTIME_DIR:?Set absolute private runtime directory}"
+        target: /app/runtime_data
+        bind:
+          create_host_path: false
+    secrets:
+      - parkflow_config
+    ports:
+      - {target: 18000, published: "18000", host_ip: "127.0.0.1", protocol: tcp}
+      - {target: 13001, published: "13001", host_ip: "127.0.0.1", protocol: tcp}
+      - {target: 13002, published: "13002", host_ip: "127.0.0.1", protocol: tcp}
+    healthcheck:
+      test: [CMD, python, -m, deployment.health]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 120s
+secrets:
+  parkflow_config:
+    file: "${PARKFLOW_STAGING_CONFIG:?Set absolute private config file path}"

@@ -1,0 +1,5 @@
+> Earlier module notes. See [current architecture](FINAL_ARCHITECTURE.md) and [setup](DEPLOYMENT_GUIDE.md) for this release.
+
+# Shared model endpoint
+
+Workers use `application/model_config.py` and the existing authenticated llama.cpp `/v1/chat/completions` endpoint contract. The configured endpoint and model ID come only from environment, no redirects, bounded timeouts, strict JSON validation and different prompts per role. All four use the same model infrastructure. Live modes: local, kaggle, kaggle_ssh. There is not yet a separate centrally queued model gateway, global token quota or model concurrency scheduler. A fixture HTTP model tests the inference contract and model-selected ordering/delegation, not live Gemma weights or GPU throughput. In live mode model failures cause task failure; deterministic test mode requires explicit AGENT_ALLOW_SIMULATION=true and is logged as DETERMINISTIC_TEST. Run the existing `python -m scripts.verify_gemma_bridge` (see `docs/LOCAL_GEMMA.md`) with the real endpoint and perform the chat journey before claiming live AI.

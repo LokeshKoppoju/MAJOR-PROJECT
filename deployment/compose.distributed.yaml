@@ -1,0 +1,16 @@
+# Overlay after compose.yaml and compose.agents.yaml. Docker Compose 2.24.4 or newer.
+services:
+  stack:
+    environment:
+      PARKFLOW_DISTRIBUTED_STAGE: "1"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    secrets: [agent_profile]
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+secrets:
+  agent_profile:
+    file: "${PARKFLOW_AGENT_PROFILE:?Set absolute private agent profile path}"

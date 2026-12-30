@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+runtime_data/**
+!runtime_data/README.md
+*.py[cod]

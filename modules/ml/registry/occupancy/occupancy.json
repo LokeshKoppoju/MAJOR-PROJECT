@@ -1,0 +1,748 @@
+{
+  "champion": {
+    "task": "occupancy",
+    "file": "occupancy-histogram-0aa82ffde1e5ba46.json.gz",
+    "version": "0aa82ffde1e5ba46",
+    "sha256": "7b3b1ca94eb6bbada3b08bf0065ebdfa0df836d89be88bf042c95799f372e089",
+    "trained_at": "2026-12-19T05:03:50.853340+00:00",
+    "name": "histogram",
+    "horizon_minutes": 30,
+    "scope": "Birmingham",
+    "sources": {
+      "birmingham.zip": [
+        "https://archive.ics.uci.edu/static/public/482/parking+birmingham.zip",
+        "af7d1b1b5bb85aa6cbf0e5212d06e76470a7fbe6c42c86ea01bf4c36d3a56ad8"
+      ]
+    },
+    "units": "percent",
+    "test": {
+      "r2": 0.9935,
+      "rmse": 2.031482,
+      "mse": 4.126919,
+      "mae": 1.412132
+    },
+    "training_mean": 50.43420407016504,
+    "training_sd": 25.476671986650725,
+    "inputs_mean": [
+      49.232503152843435,
+      1.7862602061782704,
+      6.9277234319321135,
+      -0.05730898823125336,
+      -0.8262132034367645,
+      0.06371637837359381,
+      0.04406054315655828,
+      0.2564878892733564,
+      0.12883094414236282
+    ],
+    "inputs_sd": [
+      25.949040128061313,
+      4.324999227345363,
+      0.8072391631528076,
+      0.5390487528939505,
+      0.15334231098475776,
+      0.7090038865025196,
+      0.700936787868938,
+      0.43669423161916726,
+      0.3350127340471556
+    ]
+  },
+  "seed": 73,
+  "split": [
+    {
+      "start": "2016-10-04 08:25:42",
+      "last_label": "2016-11-15 16:30:46",
+      "n": 16184
+    },
+    {
+      "start": "2016-11-16 08:27:50",
+      "last_label": "2016-11-30 16:28:40",
+      "n": 5871
+    },
+    {
+      "start": "2016-12-01 08:58:41",
+      "last_label": "2016-12-19 16:30:35",
+      "n": 6445
+    }
+  ],
+  "candidates": {
+    "persistence": [
+      {
+        "config": {},
+        "validation": {
+          "r2": 0.960008,
+          "rmse": 5.307711,
+          "mse": 28.171792,
+          "mae": 3.733576
+        },
+        "batch_ms": 21.322
+      }
+    ],
+    "seasonal": [
+      {
+        "config": {},
+        "validation": {
+          "r2": 0.852523,
+          "rmse": 10.192571,
+          "mse": 103.888508,
+          "mae": 7.198625
+        },
+        "batch_ms": 22.795
+      }
+    ],
+    "linear": [
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('linearregression', LinearRegression())])",
+        "validation": {
+          "r2": 0.99087,
+          "rmse": 2.535985,
+          "mse": 6.43122,
+          "mae": 1.649532
+        },
+        "batch_ms": 0.427
+      }
+    ],
+    "ridge": [
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=1))])",
+        "validation": {
+          "r2": 0.99087,
+          "rmse": 2.536035,
+          "mse": 6.431472,
+          "mae": 1.649671
+        },
+        "batch_ms": 0.427
+      },
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=20))])",
+        "validation": {
+          "r2": 0.990861,
+          "rmse": 2.537294,
+          "mse": 6.437862,
+          "mae": 1.652704
+        },
+        "batch_ms": 0.348
+      }
+    ],
+    "forest": [
+      {
+        "config": "RandomForestRegressor(max_depth=9, min_samples_leaf=3, n_estimators=48,\n                      n_jobs=1, random_state=73)",
+        "validation": {
+          "r2": 0.992265,
+          "rmse": 2.334335,
+          "mse": 5.449121,
+          "mae": 1.529975
+        },
+        "batch_ms": 26.079
+      },
+      {
+        "config": "RandomForestRegressor(max_depth=15, min_samples_leaf=3, n_estimators=48,\n                      n_jobs=1, random_state=73)",
+        "validation": {
+          "r2": 0.992714,
+          "rmse": 2.265444,
+          "mse": 5.132237,
+          "mae": 1.468079
+        },
+        "batch_ms": 43.604
+      }
+    ],
+    "extra_trees": [
+      {
+        "config": "ExtraTreesRegressor(max_depth=10, min_samples_leaf=3, n_estimators=48, n_jobs=1,\n                    random_state=73)",
+        "validation": {
+          "r2": 0.990977,
+          "rmse": 2.5211,
+          "mse": 6.355947,
+          "mae": 1.63376
+        },
+        "batch_ms": 26.312
+      },
+      {
+        "config": "ExtraTreesRegressor(max_depth=18, min_samples_leaf=3, n_estimators=48, n_jobs=1,\n                    random_state=73)",
+        "validation": {
+          "r2": 0.992634,
+          "rmse": 2.277916,
+          "mse": 5.188903,
+          "mae": 1.463718
+        },
+        "batch_ms": 46.681
+      }
+    ],
+    "svr": [
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()), ('svr', SVR(C=5))])",
+        "validation": {
+          "r2": 0.987768,
+          "rmse": 2.935378,
+          "mse": 8.616443,
+          "mae": 1.826843
+        },
+        "batch_ms": 682.121
+      },
+      {
+        "config": "Pipeline(steps=[('standardscaler', StandardScaler()), ('svr', SVR(C=25))])",
+        "validation": {
+          "r2": 0.990945,
+          "rmse": 2.525611,
+          "mse": 6.378709,
+          "mae": 1.570636
+        },
+        "batch_ms": 667.679
+      }
+    ],
+    "xgboost": [
+      {
+        "config": "XGBRegressor(base_score=None, booster=None, callbacks=None,\n             colsample_bylevel=None, colsample_bynode=None,\n             colsample_bytree=None, device=None, early_stopping_rounds=None,\n             enable_categorical=True, eval_metric=None, feature_types=None,\n             feature_weights=None, gamma=None, grow_policy=None,\n             importance_type=None, interaction_constraints=None,\n             learning_rate=0.07, max_bin=None, max_cat_threshold=None,\n             max_cat_to_onehot=None, max_delta_step=None, max_depth=4,\n             max_leaves=None, min_child_weight=None, missing=nan,\n             monotone_constraints=None, multi_strategy=None, n_estimators=170,\n             n_jobs=1, num_parallel_tree=None, ...)",
+        "validation": {
+          "r2": 0.993335,
+          "rmse": 2.166859,
+          "mse": 4.695279,
+          "mae": 1.4292
+        },
+        "batch_ms": 9.628
+      },
+      {
+        "config": "XGBRegressor(base_score=None, booster=None, callbacks=None,\n             colsample_bylevel=None, colsample_bynode=None,\n             colsample_bytree=None, device=None, early_stopping_rounds=None,\n             enable_categorical=True, eval_metric=None, feature_types=None,\n             feature_weights=None, gamma=None, grow_policy=None,\n             importance_type=None, interaction_constraints=None,\n             learning_rate=0.07, max_bin=None, max_cat_threshold=None,\n             max_cat_to_onehot=None, max_delta_step=None, max_depth=7,\n             max_leaves=None, min_child_weight=None, missing=nan,\n             monotone_constraints=None, multi_strategy=None, n_estimators=170,\n             n_jobs=1, num_parallel_tree=None, ...)",
+        "validation": {
+          "r2": 0.993786,
+          "rmse": 2.092167,
+          "mse": 4.377164,
+          "mae": 1.384929
+        },
+        "batch_ms": 15.806
+      }
+    ],
+    "histogram": [
+      {
+        "config": "HistGradientBoostingRegressor(early_stopping=False, max_iter=130,\n                              max_leaf_nodes=15, random_state=73)",
+        "validation": {
+          "r2": 0.993568,
+          "rmse": 2.128537,
+          "mse": 4.530669,
+          "mae": 1.415499
+        },
+        "batch_ms": 28.198
+      },
+      {
+        "config": "HistGradientBoostingRegressor(early_stopping=False, max_iter=130,\n                              max_leaf_nodes=35, random_state=73)",
+        "validation": {
+          "r2": 0.993903,
+          "rmse": 2.072396,
+          "mse": 4.294826,
+          "mae": 1.378978
+        },
+        "batch_ms": 33.895
+      }
+    ],
+    "stack": [
+      {
+        "config": [
+          0.10287706801482678,
+          0.8068216252337594,
+          0.09109380326969721
+        ],
+        "validation": {
+          "r2": 0.993501,
+          "rmse": 2.139712,
+          "mse": 4.578369,
+          "mae": 1.40769
+        },
+        "batch_ms": 54.758
+      }
+    ],
+    "graph_sage": [
+      {
+        "config": {
+          "hidden": 24,
+          "epochs": 42
+        },
+        "validation": {
+          "r2": 0.991982,
+          "rmse": 2.37655,
+          "mse": 5.647989,
+          "mae": 1.525357
+        },
+        "batch_ms": 4.966
+      }
+    ],
+    "graph_svr": [
+      {
+        "config": {
+          "C": 3
+        },
+        "validation": {
+          "r2": 0.99218,
+          "rmse": 2.347067,
+          "mse": 5.508723,
+          "mae": 1.467767
+        },
+        "batch_ms": 866.199
+      },
+      {
+        "config": {
+          "C": 15
+        },
+        "validation": {
+          "r2": 0.992767,
+          "rmse": 2.257328,
+          "mse": 5.095529,
+          "mae": 1.4483
+        },
+        "batch_ms": 932.283
+      }
+    ]
+  },
+  "comparison": {
+    "persistence": {
+      "validation_rmse": 5.307711,
+      "test": {
+        "r2": 0.955992,
+        "rmse": 5.286099,
+        "mse": 27.942846,
+        "mae": 3.755551
+      },
+      "test_batch_ms": 23.844,
+      "parameters": {}
+    },
+    "seasonal": {
+      "validation_rmse": 10.192571,
+      "test": {
+        "r2": 0.801605,
+        "rmse": 11.22367,
+        "mse": 125.970758,
+        "mae": 8.264914
+      },
+      "test_batch_ms": 24.692,
+      "parameters": {}
+    },
+    "linear": {
+      "validation_rmse": 2.535985,
+      "test": {
+        "r2": 0.991146,
+        "rmse": 2.371012,
+        "mse": 5.621698,
+        "mae": 1.591034
+      },
+      "test_batch_ms": 1.625,
+      "parameters": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('linearregression', LinearRegression())])"
+    },
+    "ridge": {
+      "validation_rmse": 2.536035,
+      "test": {
+        "r2": 0.991146,
+        "rmse": 2.371039,
+        "mse": 5.621828,
+        "mae": 1.591143
+      },
+      "test_batch_ms": 1.387,
+      "parameters": "Pipeline(steps=[('standardscaler', StandardScaler()),\n                ('ridge', Ridge(alpha=1))])"
+    },
+    "forest": {
+      "validation_rmse": 2.265444,
+      "test": {
+        "r2": 0.992192,
+        "rmse": 2.226564,
+        "mse": 4.957587,
+        "mae": 1.49301
+      },
+      "test_batch_ms": 45.215,
+      "parameters": "RandomForestRegressor(max_depth=15, min_samples_leaf=3, n_estimators=48,\n                      n_jobs=1, random_state=73)"
+    },
+    "extra_trees": {
+      "validation_rmse": 2.277916,
+      "test": {
+        "r2": 0.99157,
+        "rmse": 2.31357,
+        "mse": 5.352606,
+        "mae": 1.532358
+      },
+      "test_batch_ms": 58.907,
+      "parameters": "ExtraTreesRegressor(max_depth=18, min_samples_leaf=3, n_estimators=48, n_jobs=1,\n                    random_state=73)"
+    },
+    "svr": {
+      "validation_rmse": 2.525611,
+      "test": {
+        "r2": 0.989529,
+        "rmse": 2.578481,
+        "mse": 6.648565,
+        "mae": 1.622446
+      },
+      "test_batch_ms": 848.384,
+      "parameters": "Pipeline(steps=[('standardscaler', StandardScaler()), ('svr', SVR(C=25))])"
+    },
+    "xgboost": {
+      "validation_rmse": 2.092167,
+      "test": {
+        "r2": 0.993268,
+        "rmse": 2.067432,
+        "mse": 4.274276,
+        "mae": 1.430181
+      },
+      "test_batch_ms": 19.831,
+      "parameters": "XGBRegressor(base_score=None, booster=None, callbacks=None,\n             colsample_bylevel=None, colsample_bynode=None,\n             colsample_bytree=None, device=None, early_stopping_rounds=None,\n             enable_categorical=True, eval_metric=None, feature_types=None,\n             feature_weights=None, gamma=None, grow_policy=None,\n             importance_type=None, interaction_constraints=None,\n             learning_rate=0.07, max_bin=None, max_cat_threshold=None,\n             max_cat_to_onehot=None, max_delta_step=None, max_depth=7,\n             max_leaves=None, min_child_weight=None, missing=nan,\n             monotone_constraints=None, multi_strategy=None, n_estimators=170,\n             n_jobs=1, num_parallel_tree=None, ...)"
+    },
+    "histogram": {
+      "validation_rmse": 2.072396,
+      "test": {
+        "r2": 0.9935,
+        "rmse": 2.031482,
+        "mse": 4.126919,
+        "mae": 1.412132
+      },
+      "test_batch_ms": 35.707,
+      "parameters": "HistGradientBoostingRegressor(early_stopping=False, max_iter=130,\n                              max_leaf_nodes=35, random_state=73)"
+    },
+    "stack": {
+      "validation_rmse": 2.139712,
+      "test": {
+        "r2": 0.993343,
+        "rmse": 2.055979,
+        "mse": 4.22705,
+        "mae": 1.415768
+      },
+      "test_batch_ms": 58.937,
+      "parameters": [
+        0.10287706801482678,
+        0.8068216252337594,
+        0.09109380326969721
+      ]
+    },
+    "graph_sage": {
+      "validation_rmse": 2.37655,
+      "test": {
+        "r2": 0.991842,
+        "rmse": 2.275939,
+        "mse": 5.179897,
+        "mae": 1.532233
+      },
+      "test_batch_ms": 6.882,
+      "parameters": {
+        "hidden": 24,
+        "epochs": 42
+      }
+    },
+    "graph_svr": {
+      "validation_rmse": 2.257328,
+      "test": {
+        "r2": 0.991866,
+        "rmse": 2.27262,
+        "mse": 5.164801,
+        "mae": 1.521854
+      },
+      "test_batch_ms": 905.343,
+      "parameters": {
+        "C": 15
+      }
+    }
+  },
+  "edges": {
+    "BHMBCCMKT01": [
+      "BHMBRCBRG01",
+      "BHMBRCBRG02",
+      "BHMBRCBRG03",
+      "Bull Ring",
+      "Others-CCCPS8"
+    ],
+    "BHMBCCPST01": [
+      "BHMBRCBRG02",
+      "BHMBRCBRG03"
+    ],
+    "BHMBCCSNH01": [
+      "BHMBCCTHL01",
+      "BHMEURBRD01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS105a",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Others-CCCPS8",
+      "Shopping"
+    ],
+    "BHMBCCTHL01": [
+      "BHMBCCSNH01",
+      "Others-CCCPS105a",
+      "Others-CCCPS202",
+      "Others-CCCPS8"
+    ],
+    "BHMBRCBRG01": [
+      "BHMBCCMKT01",
+      "BHMBRCBRG02",
+      "BHMBRCBRG03",
+      "Bull Ring",
+      "Others-CCCPS133"
+    ],
+    "BHMBRCBRG02": [
+      "BHMBCCMKT01",
+      "BHMBCCPST01",
+      "BHMBRCBRG01",
+      "BHMBRCBRG03",
+      "BHMNCPPLS01",
+      "Bull Ring",
+      "Others-CCCPS133"
+    ],
+    "BHMBRCBRG03": [
+      "BHMBCCMKT01",
+      "BHMBCCPST01",
+      "BHMBRCBRG01",
+      "BHMBRCBRG02",
+      "Bull Ring",
+      "Others-CCCPS133",
+      "Others-CCCPS8"
+    ],
+    "BHMEURBRD01": [
+      "BHMBCCSNH01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "BHMEURBRD02": [
+      "Broad Street",
+      "Others-CCCPS202"
+    ],
+    "BHMMBMMBX01": [
+      "Others-CCCPS105a"
+    ],
+    "BHMNCPHST01": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS105a",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Others-CCCPS8",
+      "Shopping"
+    ],
+    "BHMNCPLDH01": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMNCPHST01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS105a",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "BHMNCPNHS01": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "BHMNCPNST01": [],
+    "BHMNCPPLS01": [
+      "BHMBRCBRG02",
+      "Bull Ring",
+      "Others-CCCPS8"
+    ],
+    "BHMNCPRAN01": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "Broad Street",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "Broad Street": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMEURBRD02",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "Bull Ring": [
+      "BHMBCCMKT01",
+      "BHMBRCBRG01",
+      "BHMBRCBRG02",
+      "BHMBRCBRG03",
+      "BHMNCPPLS01",
+      "Others-CCCPS133",
+      "Others-CCCPS8"
+    ],
+    "NIA Car Parks": [
+      "NIA South",
+      "Others-CCCPS119a",
+      "Others-CCCPS98"
+    ],
+    "NIA North": [],
+    "NIA South": [
+      "NIA Car Parks",
+      "Others-CCCPS119a",
+      "Others-CCCPS98"
+    ],
+    "Others-CCCPS105a": [
+      "BHMBCCSNH01",
+      "BHMBCCTHL01",
+      "BHMMBMMBX01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Others-CCCPS8",
+      "Shopping"
+    ],
+    "Others-CCCPS119a": [
+      "NIA Car Parks",
+      "NIA South",
+      "Others-CCCPS98"
+    ],
+    "Others-CCCPS133": [
+      "BHMBRCBRG01",
+      "BHMBRCBRG02",
+      "BHMBRCBRG03",
+      "Bull Ring",
+      "Others-CCCPS8"
+    ],
+    "Others-CCCPS135a": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS105a",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "Others-CCCPS202": [
+      "BHMBCCSNH01",
+      "BHMBCCTHL01",
+      "BHMEURBRD01",
+      "BHMEURBRD02",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS105a",
+      "Others-CCCPS135a",
+      "Others-CCCPS8",
+      "Shopping"
+    ],
+    "Others-CCCPS8": [
+      "BHMBCCMKT01",
+      "BHMBCCSNH01",
+      "BHMBCCTHL01",
+      "BHMBRCBRG03",
+      "BHMNCPHST01",
+      "BHMNCPPLS01",
+      "Bull Ring",
+      "Others-CCCPS105a",
+      "Others-CCCPS133",
+      "Others-CCCPS202",
+      "Shopping"
+    ],
+    "Others-CCCPS98": [
+      "NIA Car Parks",
+      "NIA South",
+      "Others-CCCPS119a"
+    ],
+    "Shopping": [
+      "BHMBCCSNH01",
+      "BHMEURBRD01",
+      "BHMNCPHST01",
+      "BHMNCPLDH01",
+      "BHMNCPNHS01",
+      "BHMNCPRAN01",
+      "Broad Street",
+      "Others-CCCPS105a",
+      "Others-CCCPS135a",
+      "Others-CCCPS202",
+      "Others-CCCPS8"
+    ]
+  },
+  "artifacts": {
+    "graph_sage": {
+      "task": "occupancy",
+      "file": "occupancy-graph_sage-ec5126b6f0b70a93.json.gz",
+      "version": "ec5126b6f0b70a93",
+      "sha256": "476aeb8ebe66b919a8802b7299ce39ddaa13d8596797e1a436efc76490139492"
+    },
+    "graph_svr": {
+      "task": "occupancy",
+      "file": "occupancy-graph_svr-7e5fcc07942be874.json.gz",
+      "version": "7e5fcc07942be874",
+      "sha256": "40c2dcedcb89cba23bf28dc9077a5cbbbf7dfc10de08333ff9c0e3adebed9c1f"
+    }
+  },
+  "importance": {
+    "level": 28.03404,
+    "change": 1.60716,
+    "log_capacity_or_site_scale": 0.18379,
+    "sin_time": 0.99376,
+    "cos_time": 0.04647,
+    "sin_week": 0.0,
+    "cos_week": 0.0,
+    "weekend": 0.0,
+    "friday": 0.0
+  },
+  "mae_by_site": {
+    "BHMBCCMKT01": 1.5535603092931973,
+    "BHMBCCPST01": 2.1603753161478467,
+    "BHMBCCSNH01": 1.6447469300767155,
+    "BHMBCCTHL01": 3.5392614509011464,
+    "BHMBRCBRG01": 3.291028457056143,
+    "BHMBRCBRG02": 1.9885108750316987,
+    "BHMBRCBRG03": 1.2631432455943212,
+    "BHMBRTARC01": 2.0599407591378753,
+    "BHMEURBRD01": 1.5206583161830873,
+    "BHMEURBRD02": 1.617279966941647,
+    "BHMMBMMBX01": 1.9960258637209631,
+    "BHMNCPHST01": 1.0999690939663473,
+    "BHMNCPLDH01": 1.1828350427526713,
+    "BHMNCPNHS01": 1.3380179865896327,
+    "BHMNCPNST01": 1.3191131717465663,
+    "BHMNCPPLS01": 1.6743996645702457,
+    "BHMNCPRAN01": 1.2741302434030621,
+    "Broad Street": 1.2622169686780411,
+    "Bull Ring": 1.8813978809040397,
+    "NIA Car Parks": 0.5933005559046158,
+    "NIA South": 0.8018323413116496,
+    "Others-CCCPS105a": 1.2857492502926555,
+    "Others-CCCPS119a": 0.5417990538879509,
+    "Others-CCCPS133": 1.4155907272593364,
+    "Others-CCCPS135a": 0.8437851645446807,
+    "Others-CCCPS202": 0.6063219520315684,
+    "Others-CCCPS8": 1.121836504449172,
+    "Others-CCCPS98": 0.7824306287797567,
+    "Shopping": 1.1029998611526977
+  },
+  "mae_by_period": {
+    "10\u201313": 1.4154451761737197,
+    "other": 1.4087770751996647
+  },
+  "unseen_sites": [
+    "BHMBRTARC01"
+  ],
+  "unseen_metrics": {
+    "r2": 0.542193,
+    "rmse": 2.4662,
+    "mse": 6.082145,
+    "mae": 2.059941
+  }
+}

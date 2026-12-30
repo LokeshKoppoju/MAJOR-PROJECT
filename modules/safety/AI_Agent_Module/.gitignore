@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.coverage
+.venv/
+agent_state.sqlite3
+agent_state.sqlite3-shm
+agent_state.sqlite3-wal

@@ -1,0 +1,2 @@
+elevenlabs==2.86.0
+websockets>=15,<17

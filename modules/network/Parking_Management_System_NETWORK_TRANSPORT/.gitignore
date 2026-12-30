@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+runtime_data/**
+!runtime_data/
+!runtime_data/README.md
+*.db
+*.db-shm
+*.db-wal
